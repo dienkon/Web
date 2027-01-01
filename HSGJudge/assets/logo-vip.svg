@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 120" fill="none">
+  <defs>
+    <linearGradient id="lvBg" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0b1228"/>
+      <stop offset="50%" stop-color="#1e1b4b"/>
+      <stop offset="100%" stop-color="#0f172a"/>
+    </linearGradient>
+    <linearGradient id="lvRim" x1="12" y1="8" x2="108" y2="112" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="35%" stop-color="#f59e0b"/>
+      <stop offset="68%" stop-color="#38bdf8"/>
+      <stop offset="100%" stop-color="#a855f7"/>
+    </linearGradient>
+    <linearGradient id="lvText" x1="128" y1="22" x2="360" y2="74" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#f8fafc"/>
+      <stop offset="55%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#fde047"/>
+    </linearGradient>
+    <linearGradient id="lvBolt" x1="50" y1="24" x2="70" y2="92" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef9c3"/>
+      <stop offset="50%" stop-color="#fbbf24"/>
+      <stop offset="100%" stop-color="#f97316"/>
+    </linearGradient>
+  </defs>
+  <!-- Shield Crest -->
+  <path d="M60 6L106 24V60C106 87 86.5 105.5 60 114C33.5 105.5 14 87 14 60V24L60 6Z" fill="url(#lvBg)" stroke="url(#lvRim)" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M60 14L98 29V59C98 81.5 82 97.2 60 104.6C38 97.2 22 81.5 22 59V29L60 14Z" fill="#0f172a" fill-opacity="0.55" stroke="#38bdf8" stroke-opacity="0.45" stroke-width="1.5"/>
+  <polygon points="60,17 62.8,23.2 69.6,23.8 64.4,28.2 66,34.8 60,31.2 54,34.8 55.6,28.2 50.4,23.8 57.2,23.2" fill="url(#lvBolt)"/>
+  <path d="M44 45L28 60.5L44 76" stroke="#38bdf8" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M76 45L92 60.5L76 76" stroke="#c084fc" stroke-width="6.8" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M66 40L52.5 62H63.5L53.5 83.5L70.5 58H59.5L66 40Z" fill="url(#lvBolt)"/>
+  <circle cx="44" cy="89" r="2.8" fill="#38bdf8"/>
+  <circle cx="60" cy="94.5" r="3.4" fill="#fbbf24"/>
+  <circle cx="76" cy="89" r="2.8" fill="#c084fc"/>
+  <!-- Wordmark -->
+  <text x="128" y="64" font-family="'Segoe UI', system-ui, -apple-system, sans-serif" font-weight="900" font-size="44" letter-spacing="1.5" fill="url(#lvText)">HSG·OJ</text>
+  <rect x="308" y="34" width="84" height="28" rx="14" fill="#1e293b" stroke="url(#lvRim)" stroke-width="1.8"/>
+  <text x="350" y="53" text-anchor="middle" font-family="'Consolas', monospace" font-weight="800" font-size="13.5" fill="#fde047">C++17</text>
+  <text x="130" y="88" font-family="'Segoe UI', system-ui, sans-serif" font-weight="700" font-size="13.5" letter-spacing="2.2" fill="#94a3b8">VIETNAM OLYMPIAD ARENA · 63 PROVINCES</text>
+</svg>

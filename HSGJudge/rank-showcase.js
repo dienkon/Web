@@ -426,12 +426,67 @@ export const COMPETITIVE_OUTFITS = [
 
 export const OUTFITS_MAP = new Map(COMPETITIVE_OUTFITS.map(o => [o.id, o]));
 
-const LOCAL_OUTFIT_STORAGE_KEY = 'hsgoj_equipped_outfit_v1';
+// ----------------------------------------------------------------------------
+//  2B. 18 PRESTIGIOUS CHAT & PROFILE TITLES (DANH HIỆU ĐẲNG CẤP VIP)
+//      Compact 2-char IDs ('T0'..'TZ') pack cleanly inside RTDB 24-char avatarColor!
+// ----------------------------------------------------------------------------
+export const COMPETITIVE_TITLES = [
+  { id: 'T0', name: 'Tân Binh Code', short: 'Tân Binh', icon: '⚡', rarity: 'Phổ thông', rarityCls: 'rar-common', unlockTierOrder: 0, bg: 'linear-gradient(135deg,#334155,#475569)', border: '#94a3b8', color: '#f1f5f9', desc: 'Khởi đầu hành trình chinh phục C++17 trên HSG·OJ.' },
+  { id: 'T1', name: 'Chiến Binh C++17', short: 'Chiến Binh C++', icon: '🛡', rarity: 'Phổ thông', rarityCls: 'rar-common', unlockTierOrder: 1, bg: 'linear-gradient(135deg,#78350f,#b45309)', border: '#fbbf24', color: '#fef3c7', desc: 'Vượt qua những thử thách nền tảng đầu tiên.' },
+  { id: 'T2', name: 'Thợ Săn Subtask', short: 'Săn Subtask', icon: '🎯', rarity: 'Hiếm', rarityCls: 'rar-rare', unlockTierOrder: 2, bg: 'linear-gradient(135deg,#7c2d12,#ea580c)', border: '#fdba74', color: '#fff7ed', desc: 'Bậc thầy ăn từng điểm Subtask chuẩn phòng thi OI.' },
+  { id: 'T3', name: 'Hiệp Sĩ Thuật Toán', short: 'Hiệp Sĩ', icon: '⚔', rarity: 'Hiếm', rarityCls: 'rar-rare', unlockTierOrder: 3, bg: 'linear-gradient(135deg,#1e293b,#475569,#0284c7)', border: '#7dd3fc', color: '#f0f9ff', desc: 'Tư duy sắc bén về Sắp xếp, Tìm kiếm & Cấu trúc dữ liệu.' },
+  { id: 'T4', name: 'Tinh Anh Quy Hoạch Động', short: 'Tinh Anh DP', icon: '🔥', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 4, bg: 'linear-gradient(135deg,#92400e,#d97706,#facc15)', border: '#fef08a', color: '#fffbeb', desc: 'Bậc thầy đặt trạng thái & tối ưu công thức truy hồi.' },
+  { id: 'T5', name: 'Bạch Kim Tốc Độ', short: 'Bạch Kim', icon: '💎', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 5, bg: 'linear-gradient(135deg,#115e59,#0d9488,#06b6d4)', border: '#67e8f9', color: '#ecfeff', desc: 'Code nhanh gọn O(N log N), AC một phát ăn ngay.' },
+  { id: 'T6', name: 'Kiếm Sĩ Lục Bảo', short: 'Lục Bảo', icon: '🗡', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 6, bg: 'linear-gradient(135deg,#064e3b,#059669,#34d399)', border: '#6ee7b7', color: '#ecfdf5', desc: 'Chém ngọt mọi bài HSG cấp Tỉnh THPT.' },
+  { id: 'T7', name: 'Kim Cương Cấp Tỉnh', short: 'Kim Cương', icon: '💠', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 7, bg: 'linear-gradient(135deg,#1e3a8a,#4f46e5,#0ea5e9)', border: '#93c5fd', color: '#eff6ff', desc: 'Ứng cử viên sáng giá cho Giải Nhất HSG cấp Tỉnh.' },
+  { id: 'T8', name: 'Đại Cao Thủ Đội Tuyển', short: 'Đại Cao Thủ', icon: '🦅', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 8, bg: 'linear-gradient(135deg,#581c87,#be185d,#f43f5e)', border: '#f9a8d4', color: '#fdf2f8', desc: 'Trụ cột mũi nhọn của đội tuyển Tin học trường.' },
+  { id: 'T9', name: 'Tông Sư Quốc Gia VOI', short: 'Tông Sư VOI', icon: '🐉', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 9, bg: 'linear-gradient(135deg,#450a0a,#b91c1c,#f59e0b)', border: '#fde047', color: '#fef2f2', desc: 'Khí chất Huyết Long đội tuyển Quốc Gia VOI.' },
+  { id: 'TA', name: 'Thách Đấu Bất Bại', short: 'Thách Đấu', icon: '👑', rarity: 'Thần thoại', rarityCls: 'rar-mythic', unlockTierOrder: 10, bg: 'linear-gradient(135deg,#7c2d12,#d97706,#0891b2,#6d28d9)', border: '#fde047', color: '#ffffff', desc: 'Chiến thần tối thượng thống trị Bảng Vàng HSG·OJ.' },
+  { id: 'TB', name: 'Thần Thoại Bất Diệt', short: 'Thần Thoại', icon: '🌌', rarity: 'Tối hậu', rarityCls: 'rar-apex', unlockTierOrder: 11, bg: 'linear-gradient(135deg,#1e1b4b,#7c3aed,#06b6d4,#f59e0b)', border: '#fef08a', color: '#ffffff', desc: 'Cảnh giới tối hậu — ánh sáng ngân hà bất diệt.' },
+  // Special Achievement / Mode / VIP Exclusive Titles
+  { id: 'TC', name: 'Chiến Thần Thi Thật ×10', short: 'Chiến Thần ×10', icon: '🛡', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 0, specialReq: 'realExamAc', unlockHint: 'Đạt AC ít nhất 1 bài trong Phòng Thi Thật (×10) hoặc Admin cấp', bg: 'linear-gradient(135deg,#7f1d1d,#dc2626,#f59e0b)', border: '#fde047', color: '#fffbeb', desc: 'Bản lĩnh thép — AC trong chế độ Phòng Thi Thật chống gian lận ×10!' },
+  { id: 'TD', name: 'Ngọn Lửa Bất Diệt', short: 'Lửa Bất Diệt', icon: '🔥', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 0, specialReq: 'streak3', unlockHint: 'Đạt chuỗi chăm chỉ ≥ 3 ngày (hoặc bậc Đồng trở lên)', bg: 'linear-gradient(135deg,#9a3412,#ea580c,#fbbf24)', border: '#fde68a', color: '#fff7ed', desc: 'Kiên trì rèn luyện thuật toán không ngừng nghỉ mỗi ngày.' },
+  { id: 'TE', name: 'Xạ Thủ 100% AC', short: 'Xạ Thủ AC', icon: '🏹', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 0, specialReq: 'solved10', unlockHint: 'Đạt ≥ 10 bài AC trên hệ thống', bg: 'linear-gradient(135deg,#0c4a6e,#0284c7,#38bdf8)', border: '#bae6fd', color: '#f0f9ff', desc: 'Bắn phát nào trúng phát đó — độ chuẩn xác cao.' },
+  { id: 'TF', name: 'Chinh Phục 63 Tỉnh/TP', short: '63 Tỉnh/TP', icon: '🇻🇳', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 0, specialReq: 'solved25', unlockHint: 'Đạt ≥ 25 bài AC (hoặc Admin cấp)', bg: 'linear-gradient(135deg,#991b1b,#dc2626,#eab308)', border: '#fef08a', color: '#fefce8', desc: 'Du hành qua kho đề HSG chính thức khắp 63 tỉnh thành Việt Nam.' },
+  { id: 'TG', name: 'VIP Pro Champion', short: 'VIP PRO', icon: '💎', rarity: 'Thần thoại', rarityCls: 'rar-mythic', unlockTierOrder: 0, specialReq: 'vipOrTop', unlockHint: 'Top 3 BXH, ≥ 500 điểm hoặc Admin cấp VIP', bg: 'linear-gradient(135deg,#312e81,#7c3aed,#ec4899,#f59e0b)', border: '#fde047', color: '#ffffff', desc: 'Danh hiệu VIP Pro sáng chói trên mọi phòng Chat & Bảng Xếp Hạng.' },
+  { id: 'TZ', name: 'Giáo Viên · Founder VIP', short: 'GV · FOUNDER', icon: '👑', rarity: 'Độc quyền', rarityCls: 'rar-apex', unlockTierOrder: 0, adminOnly: true, unlockHint: 'Độc quyền Giáo viên / Quản trị viên HSG·OJ', bg: 'linear-gradient(135deg,#0f172a,#b45309,#f59e0b,#fef08a)', border: '#fef08a', color: '#ffffff', desc: 'Biểu tượng quyền năng dành riêng cho Giáo viên & Người kiến tạo HSG·OJ.' },
+];
 
-// Safely pack/unpack "#rrggbb|outfitId" inside RTDB's avatarColor (max 24 chars!)
+export const TITLES_MAP = new Map(COMPETITIVE_TITLES.map(t => [t.id, t]));
+
+// ----------------------------------------------------------------------------
+//  2C. 12 VIP PROFILE & CHAT NAMEPLATE BANNERS (BANNER ĐẲNG CẤP VIP PRO)
+//      Compact 2-char IDs ('B0'..'BB') pack cleanly inside RTDB 24-char avatarColor!
+// ----------------------------------------------------------------------------
+export const COMPETITIVE_BANNERS = [
+  { id: 'B0', name: 'Cobalt Classic', rarity: 'Phổ thông', rarityCls: 'rar-common', unlockTierOrder: 0, cls: 'vip-bn-cobalt', grad: 'linear-gradient(125deg,#0f172a 0%,#1d4ed8 55%,#38bdf8 100%)', border: '#60a5fa', glow: 'rgba(56,189,248,0.45)', icon: '💠', desc: 'Banner xanh dương công nghệ chuẩn HSG·OJ.' },
+  { id: 'B1', name: 'Cyber Neon Grid', rarity: 'Phổ thông', rarityCls: 'rar-common', unlockTierOrder: 0, cls: 'vip-bn-cyber', grad: 'linear-gradient(125deg,#090d1f 0%,#0e7490 50%,#06b6d4 100%)', border: '#22d3ee', glow: 'rgba(34,211,238,0.48)', icon: '⚡', desc: 'Lưới ánh sáng Cyber Neon sắc nét cho lập trình viên.' },
+  { id: 'B2', name: 'Ember Phoenix', rarity: 'Hiếm', rarityCls: 'rar-rare', unlockTierOrder: 1, cls: 'vip-bn-ember', grad: 'linear-gradient(125deg,#431407 0%,#c2410c 52%,#f59e0b 100%)', border: '#fb923c', glow: 'rgba(249,115,22,0.52)', icon: '🔥', desc: 'Ngọn lửa Phượng Hoàng bùng cháy quyết tâm.' },
+  { id: 'B3', name: 'Matrix Obsidian', rarity: 'Hiếm', rarityCls: 'rar-rare', unlockTierOrder: 2, cls: 'vip-bn-matrix', grad: 'linear-gradient(125deg,#022c22 0%,#047857 52%,#10b981 100%)', border: '#34d399', glow: 'rgba(16,185,129,0.52)', icon: '💻', desc: 'Dòng mã nhị phân xanh ngọc chuẩn Hacker C++.' },
+  { id: 'B4', name: 'Sakura Katana', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 3, cls: 'vip-bn-sakura', grad: 'linear-gradient(125deg,#4c0519 0%,#be185d 52%,#f472b6 100%)', border: '#f9a8d4', glow: 'rgba(236,72,153,0.52)', icon: '🌸', desc: 'Ánh kiếm hồng anh đào thanh thoát và sắc bén.' },
+  { id: 'B5', name: 'Royal Gold Crest', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 4, cls: 'vip-bn-gold', grad: 'linear-gradient(125deg,#451a03 0%,#b45309 45%,#facc15 100%)', border: '#fde047', glow: 'rgba(250,204,21,0.58)', icon: '👑', desc: 'Hoàng kim vương giả toả sáng trên Chat & Bảng Vàng.' },
+  { id: 'B6', name: 'Aurora Prism', rarity: 'Sử thi', rarityCls: 'rar-epic', unlockTierOrder: 5, cls: 'vip-bn-aurora', grad: 'linear-gradient(125deg,#0f172a 0%,#0d9488 38%,#6366f1 74%,#ec4899 100%)', border: '#5eead4', glow: 'rgba(20,184,166,0.56)', icon: '🌈', desc: 'Cực quang đa sắc chuyển động mượt mà.' },
+  { id: 'B7', name: 'Diamond Storm', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 6, cls: 'vip-bn-diamond', grad: 'linear-gradient(125deg,#0f172a 0%,#1d4ed8 42%,#38bdf8 75%,#e0f2fe 100%)', border: '#93c5fd', glow: 'rgba(96,165,250,0.62)', icon: '💎', desc: 'Bão tinh thể kim cương lấp lánh đẳng cấp HSG Tỉnh.' },
+  { id: 'B8', name: 'Crimson Dragon VOI', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 7, cls: 'vip-bn-dragon', grad: 'linear-gradient(125deg,#2a0404 0%,#991b1b 48%,#ea580c 82%,#facc15 100%)', border: '#fca5a5', glow: 'rgba(239,68,68,0.65)', icon: '🐉', desc: 'Huyết Long uy nghiêm biểu tượng đội tuyển Quốc Gia.' },
+  { id: 'B9', name: 'Thunder Sovereign', rarity: 'Huyền thoại', rarityCls: 'rar-legend', unlockTierOrder: 8, cls: 'vip-bn-thunder', grad: 'linear-gradient(125deg,#1e1b4b 0%,#4338ca 48%,#0ea5e9 84%,#fef08a 100%)', border: '#fde047', glow: 'rgba(99,102,241,0.68)', icon: '⚡', desc: 'Lôi Đế thiên thanh xé gió bứt tốc BXH.' },
+  { id: 'BA', name: 'Galaxy Mythic Holo', rarity: 'Thần thoại', rarityCls: 'rar-mythic', unlockTierOrder: 9, cls: 'vip-bn-galaxy', grad: 'linear-gradient(125deg,#09061a 0%,#6d28d9 32%,#06b6d4 66%,#f59e0b 100%)', border: '#fde047', glow: 'rgba(168,85,247,0.72)', icon: '🌌', desc: 'Dải ngân hà Holographic tối thượng lung linh.' },
+  { id: 'BB', name: 'VIP Sovereign Apex', rarity: 'Tối hậu', rarityCls: 'rar-apex', unlockTierOrder: 0, specialReq: 'vipOrAdmin', unlockHint: 'Đạt ≥ 500đ, Thi Thật AC hoặc Admin cấp VIP', cls: 'vip-bn-sovereign', grad: 'linear-gradient(125deg,#0b1120 0%,#7c2d12 28%,#d97706 58%,#38bdf8 85%,#a855f7 100%)', border: '#fef08a', glow: 'rgba(250,204,21,0.76)', icon: '🏆', desc: 'Banner Hoàng Kim – Ngân Hà độc quyền VIP Pro!' },
+];
+
+export const BANNERS_MAP = new Map(COMPETITIVE_BANNERS.map(b => [b.id, b]));
+
+const LOCAL_OUTFIT_STORAGE_KEY = 'hsgoj_equipped_outfit_v1';
+const LOCAL_COSMETICS_KEY = 'hsgoj_equipped_cosmetics_v2';
+
+// Safely pack/unpack "#rrggbb|outfitId|titleId|bannerId" inside RTDB's avatarColor (max 24 chars!)
+// Max length example: "#2563eb|paladin|TZ|BB" = 21 chars <= 24 chars!
 export function parseAvatarColorMeta(rawAvatarColor, seedStr = 'U') {
   const str = String(rawAvatarColor || '').trim();
-  const [rawColor, rawOutfit] = str.split('|');
+  const parts = str.split('|');
+  const rawColor = parts[0] || '';
+  const rawOutfit = parts[1] || '';
+  const rawTitle = parts[2] || '';
+  const rawBanner = parts[3] || '';
   const palette = ['#2563eb', '#0d9488', '#7c3aed', '#db2777', '#ea580c', '#059669', '#4f46e5', '#0284c7'];
   let color = '';
   if (rawColor && /^#[0-9a-fA-F]{6}$/.test(rawColor)) {
@@ -442,13 +497,20 @@ export function parseAvatarColorMeta(rawAvatarColor, seedStr = 'U') {
     color = palette[h % palette.length];
   }
   const outfitId = rawOutfit && OUTFITS_MAP.has(rawOutfit) ? rawOutfit : '';
-  return { color, outfitId };
+  const titleId = rawTitle && TITLES_MAP.has(rawTitle) ? rawTitle : '';
+  const bannerId = rawBanner && BANNERS_MAP.has(rawBanner) ? rawBanner : '';
+  return { color, outfitId, titleId, bannerId };
 }
 
-export function packAvatarColorMeta(colorHex, outfitId = '') {
+export function packAvatarColorMeta(colorHex, outfitId = '', titleId = '', bannerId = '') {
   const cleanHex = /^#[0-9a-fA-F]{6}$/.test(String(colorHex || '')) ? String(colorHex) : '#2563eb';
   const cleanOut = outfitId && OUTFITS_MAP.has(outfitId) ? outfitId : '';
-  return cleanOut ? `${cleanHex}|${cleanOut}`.slice(0, 24) : cleanHex;
+  const cleanTitle = titleId && TITLES_MAP.has(titleId) ? titleId : '';
+  const cleanBanner = bannerId && BANNERS_MAP.has(bannerId) ? bannerId : '';
+  if (!cleanOut && !cleanTitle && !cleanBanner) return cleanHex;
+  if (!cleanTitle && !cleanBanner) return `${cleanHex}|${cleanOut}`.slice(0, 24);
+  if (!cleanBanner) return `${cleanHex}|${cleanOut}|${cleanTitle}`.slice(0, 24);
+  return `${cleanHex}|${cleanOut}|${cleanTitle}|${cleanBanner}`.slice(0, 24);
 }
 
 export function getSavedLocalOutfit(username = '') {
@@ -472,20 +534,108 @@ export function saveLocalOutfit(username, outfitId) {
   } catch (_) {}
 }
 
+export function getSavedLocalCosmetics(username = '') {
+  try {
+    const raw = localStorage.getItem(LOCAL_COSMETICS_KEY);
+    if (!raw) return { titleId: '', bannerId: '' };
+    const map = JSON.parse(raw);
+    const entry = map?.[username || '_default'] || {};
+    return {
+      titleId: TITLES_MAP.has(entry.titleId) ? entry.titleId : '',
+      bannerId: BANNERS_MAP.has(entry.bannerId) ? entry.bannerId : '',
+    };
+  } catch (_) {
+    return { titleId: '', bannerId: '' };
+  }
+}
+
+export function saveLocalCosmetics(username, { titleId, bannerId } = {}) {
+  try {
+    const raw = localStorage.getItem(LOCAL_COSMETICS_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    const prev = map[username || '_default'] || {};
+    map[username || '_default'] = {
+      titleId: titleId !== undefined ? (TITLES_MAP.has(titleId) ? titleId : '') : (prev.titleId || ''),
+      bannerId: bannerId !== undefined ? (BANNERS_MAP.has(bannerId) ? bannerId : '') : (prev.bannerId || ''),
+    };
+    localStorage.setItem(LOCAL_COSMETICS_KEY, JSON.stringify(map));
+  } catch (_) {}
+}
+
+export function isTitleUnlockedForUser(titleObj, { tier, solvedCount = 0, totalPoints = 0, streak = 0, realExamAc = 0, isAdmin = false, rankIndex = -1 } = {}) {
+  if (!titleObj) return false;
+  if (isAdmin) return true;
+  if (titleObj.adminOnly) return false;
+  if (titleObj.specialReq === 'realExamAc') return Number(realExamAc || 0) >= 1;
+  if (titleObj.specialReq === 'streak3') return Number(streak || 0) >= 3 || (tier?.order || 0) >= 1;
+  if (titleObj.specialReq === 'solved10') return Number(solvedCount || 0) >= 10;
+  if (titleObj.specialReq === 'solved25') return Number(solvedCount || 0) >= 25;
+  if (titleObj.specialReq === 'vipOrTop') return (rankIndex >= 0 && rankIndex < 3) || Number(totalPoints || 0) >= 500;
+  return (tier?.order || 0) >= Number(titleObj.unlockTierOrder || 0);
+}
+
+export function isBannerUnlockedForUser(bannerObj, { tier, totalPoints = 0, realExamAc = 0, isAdmin = false } = {}) {
+  if (!bannerObj) return false;
+  if (isAdmin) return true;
+  if (bannerObj.specialReq === 'vipOrAdmin') return Number(totalPoints || 0) >= 500 || Number(realExamAc || 0) >= 1;
+  return (tier?.order || 0) >= Number(bannerObj.unlockTierOrder || 0);
+}
+
+export function resolveUserTitle(userObj, tier, { isAdmin = false } = {}) {
+  const parsed = parseAvatarColorMeta(userObj?.avatarColor, userObj?.username);
+  if (parsed.titleId && TITLES_MAP.has(parsed.titleId)) {
+    return TITLES_MAP.get(parsed.titleId);
+  }
+  if (isAdmin || userObj?.role === 'admin') {
+    return TITLES_MAP.get('TZ');
+  }
+  const tierOrder = Math.min(11, Math.max(0, Number(tier?.order || 0)));
+  const defaultCode = tierOrder <= 9 ? `T${tierOrder}` : (tierOrder === 10 ? 'TA' : 'TB');
+  return TITLES_MAP.get(defaultCode) || COMPETITIVE_TITLES[0];
+}
+
+export function resolveUserBanner(userObj, tier, { isAdmin = false } = {}) {
+  const parsed = parseAvatarColorMeta(userObj?.avatarColor, userObj?.username);
+  if (parsed.bannerId && BANNERS_MAP.has(parsed.bannerId)) {
+    return BANNERS_MAP.get(parsed.bannerId);
+  }
+  if (isAdmin || userObj?.role === 'admin') {
+    return BANNERS_MAP.get('BB');
+  }
+  const tierOrder = Math.min(10, Math.max(0, Number(tier?.order || 0)));
+  const defaultCode = tierOrder <= 9 ? `B${Math.min(tierOrder, 9)}` : 'BA';
+  return BANNERS_MAP.get(defaultCode) || COMPETITIVE_BANNERS[0];
+}
+
+export function renderVipTitlePillHtml(titleOrUser, tier = null, { compact = false, isAdmin = false } = {}) {
+  const t = titleOrUser && titleOrUser.bg
+    ? titleOrUser
+    : resolveUserTitle(titleOrUser, tier || getCompetitiveTier(titleOrUser?.totalPoints, titleOrUser?.solvedCount), { isAdmin });
+  if (!t) return '';
+  return `
+    <span class="vip-title-pill ${t.rarityCls}${compact ? ' is-compact' : ''}"
+      style="--vt-bg:${t.bg};--vt-bd:${t.border};--vt-fg:${t.color};"
+      title="${esc(t.name)} (${esc(t.rarity)}) — ${esc(t.desc)}">
+      <span class="vip-tp-sheen" aria-hidden="true"></span>
+      <span class="vip-tp-ico">${t.icon}</span>
+      <span class="vip-tp-txt">${esc(compact ? t.short : t.name)}</span>
+    </span>`;
+}
+
 export function resolveUserOutfitId(userObj, tier) {
   const parsed = parseAvatarColorMeta(userObj?.avatarColor, userObj?.username);
   if (parsed.outfitId && OUTFITS_MAP.has(parsed.outfitId)) {
     const o = OUTFITS_MAP.get(parsed.outfitId);
-    if (tier.order >= o.unlockTierOrder) return o.id;
+    if (tier.order >= o.unlockTierOrder || userObj?.role === 'admin') return o.id;
   }
   if (userObj?.outfitId && OUTFITS_MAP.has(userObj.outfitId)) {
     const o = OUTFITS_MAP.get(userObj.outfitId);
-    if (tier.order >= o.unlockTierOrder) return o.id;
+    if (tier.order >= o.unlockTierOrder || userObj?.role === 'admin') return o.id;
   }
   const localO = getSavedLocalOutfit(userObj?.username);
   if (localO && OUTFITS_MAP.has(localO)) {
     const o = OUTFITS_MAP.get(localO);
-    if (tier.order >= o.unlockTierOrder) return o.id;
+    if (tier.order >= o.unlockTierOrder || userObj?.role === 'admin') return o.id;
   }
   return tier.defaultOutfit || 'hoodie';
 }
@@ -1471,14 +1621,19 @@ export function renderHonorBadgesHtml(u, rankIndex = -1, maxCount = 2) {
 }
 
 // ----------------------------------------------------------------------------
-//  6. ARMORY / RANK SHOWCASE & COSTUME WARDROBE MODAL
+//  6. ARMORY / RANK SHOWCASE, COSTUMES, CHAT TITLES & VIP BANNERS MODAL
 // ----------------------------------------------------------------------------
 export function openRankArmoryModal({
   userProfile = null,
   myPublicProfile = null,
   totalPoints = 0,
   solvedCount = 0,
+  realExamAc = 0,
+  rankIndex = -1,
+  isAdmin = false,
+  initialTab = 'outfits',
   onEquipOutfit = null,
+  onEquipCosmetics = null,
   onOpenAuth = null,
 } = {}) {
   let backdrop = document.getElementById('rankArmoryBackdrop');
@@ -1495,11 +1650,38 @@ export function openRankArmoryModal({
   const myTier = getCompetitiveTier(totalPoints, solvedCount);
   const uname = userProfile?.username || 'thi_sinh';
   const avMeta = parseAvatarColorMeta(myPublicProfile?.avatarColor, uname);
-  let activeOutfit = resolveUserOutfitId({ username: uname, avatarColor: myPublicProfile?.avatarColor }, myTier);
-  let activeTab = 'outfits';
+  const localCos = getSavedLocalCosmetics(uname);
+  const unlockCtx = {
+    tier: myTier,
+    solvedCount,
+    totalPoints,
+    streak: Number(myPublicProfile?.currentStreak || 0),
+    realExamAc,
+    isAdmin,
+    rankIndex,
+  };
+  let activeOutfit = resolveUserOutfitId({ username: uname, avatarColor: myPublicProfile?.avatarColor, role: isAdmin ? 'admin' : 'student' }, myTier);
+  let activeTitleId = avMeta.titleId || localCos.titleId || resolveUserTitle({ username: uname, avatarColor: myPublicProfile?.avatarColor, role: isAdmin ? 'admin' : 'student' }, myTier, { isAdmin }).id;
+  let activeBannerId = avMeta.bannerId || localCos.bannerId || resolveUserBanner({ username: uname, avatarColor: myPublicProfile?.avatarColor, role: isAdmin ? 'admin' : 'student' }, myTier, { isAdmin }).id;
+  let activeTab = initialTab || 'outfits';
+
+  const commitCosmetics = async () => {
+    saveLocalOutfit(uname, activeOutfit);
+    saveLocalCosmetics(uname, { titleId: activeTitleId, bannerId: activeBannerId });
+    if (onEquipCosmetics) {
+      await onEquipCosmetics({ outfitId: activeOutfit, titleId: activeTitleId, bannerId: activeBannerId });
+    } else if (onEquipOutfit) {
+      await onEquipOutfit(activeOutfit);
+    }
+  };
 
   const renderModal = () => {
-    const unlockedCount = COMPETITIVE_OUTFITS.filter(o => myTier.order >= o.unlockTierOrder).length;
+    const unlockedOutfits = COMPETITIVE_OUTFITS.filter(o => isAdmin || myTier.order >= o.unlockTierOrder).length;
+    const unlockedTitles = COMPETITIVE_TITLES.filter(t => isTitleUnlockedForUser(t, unlockCtx)).length;
+    const unlockedBanners = COMPETITIVE_BANNERS.filter(b => isBannerUnlockedForUser(b, unlockCtx)).length;
+    const curTitleObj = TITLES_MAP.get(activeTitleId) || COMPETITIVE_TITLES[0];
+    const curBannerObj = BANNERS_MAP.get(activeBannerId) || COMPETITIVE_BANNERS[0];
+
     const tiersHtml = COMPETITIVE_TIERS.map(t => {
       const reached = myTier.order >= t.order;
       const isCur = myTier.id === t.id;
@@ -1520,7 +1702,7 @@ export function openRankArmoryModal({
     }).join('');
 
     const outfitsHtml = COMPETITIVE_OUTFITS.map(o => {
-      const unlocked = myTier.order >= o.unlockTierOrder;
+      const unlocked = isAdmin || myTier.order >= o.unlockTierOrder;
       const equipped = activeOutfit === o.id;
       const previewTier = COMPETITIVE_TIERS[o.unlockTierOrder] || myTier;
       return `
@@ -1544,9 +1726,66 @@ export function openRankArmoryModal({
           <div class="armory-outfit-foot">
             ${unlocked
               ? `<button type="button" class="btn btn-sm ${equipped ? 'btn-soft' : 'btn-primary'}" data-equip-outfit="${o.id}" ${equipped ? 'disabled' : ''} style="width:100%;justify-content:center;">
-                  ${equipped ? '✓ Đang trang bị' : '✨ Mặc trang phục này'}
+                  ${equipped ? '✓ Đang trang bị' : '✨ Mặc chiến giáp này'}
                  </button>`
               : `<div class="armory-lock-hint">🔒 ${esc(o.unlockHint)}</div>`}
+          </div>
+        </div>`;
+    }).join('');
+
+    const titlesHtml = COMPETITIVE_TITLES.map(t => {
+      const unlocked = isTitleUnlockedForUser(t, unlockCtx);
+      const equipped = activeTitleId === t.id;
+      const reqTier = COMPETITIVE_TIERS[t.unlockTierOrder];
+      const hint = t.unlockHint || (reqTier ? `Đạt ${reqTier.name} (${reqTier.minPts.toLocaleString('vi-VN')}đ)` : 'Mở sẵn');
+      return `
+        <div class="armory-outfit-card armory-title-card ${equipped ? 'is-equipped' : ''} ${unlocked ? 'is-unlocked' : 'is-locked'}">
+          <div class="armory-outfit-top">
+            <span class="armory-rarity-pill ${t.rarityCls}">${esc(t.rarity)}</span>
+            ${equipped ? '<span class="armory-eq-tag">✓ Đang đeo</span>' : ''}
+          </div>
+          <div class="armory-title-stage">
+            ${renderVipTitlePillHtml(t, myTier, { compact: false })}
+          </div>
+          <div class="armory-outfit-name">${esc(t.name)}</div>
+          <div class="armory-outfit-desc">${esc(t.desc)}</div>
+          <div class="armory-outfit-foot">
+            ${unlocked
+              ? `<button type="button" class="btn btn-sm ${equipped ? 'btn-soft' : 'btn-primary'}" data-equip-title="${t.id}" ${equipped ? 'disabled' : ''} style="width:100%;justify-content:center;">
+                  ${equipped ? '✓ Đang hiển thị trên Chat & BXH' : '👑 Đeo danh hiệu này'}
+                 </button>`
+              : `<div class="armory-lock-hint">🔒 ${esc(hint)}</div>`}
+          </div>
+        </div>`;
+    }).join('');
+
+    const bannersHtml = COMPETITIVE_BANNERS.map(b => {
+      const unlocked = isBannerUnlockedForUser(b, unlockCtx);
+      const equipped = activeBannerId === b.id;
+      const reqTier = COMPETITIVE_TIERS[b.unlockTierOrder];
+      const hint = b.unlockHint || (reqTier ? `Đạt ${reqTier.name} (${reqTier.minPts.toLocaleString('vi-VN')}đ)` : 'Mở sẵn');
+      return `
+        <div class="armory-outfit-card armory-banner-card ${equipped ? 'is-equipped' : ''} ${unlocked ? 'is-unlocked' : 'is-locked'}">
+          <div class="armory-outfit-top">
+            <span class="armory-rarity-pill ${b.rarityCls}">${esc(b.rarity)}</span>
+            ${equipped ? '<span class="armory-eq-tag">✓ Đang dùng</span>' : ''}
+          </div>
+          <div class="armory-banner-preview ${b.cls}" style="background:${b.grad};border-color:${b.border};box-shadow:0 6px 18px -6px ${b.glow};">
+            <span class="vip-bn-sheen" aria-hidden="true"></span>
+            <span class="armory-bn-ico">${b.icon}</span>
+            <div class="armory-bn-sample">
+              <strong>${esc(myPublicProfile?.displayName || userProfile?.displayName || 'Chiến Binh')}</strong>
+              ${renderVipTitlePillHtml(curTitleObj, myTier, { compact: true })}
+            </div>
+          </div>
+          <div class="armory-outfit-name">${esc(b.name)}</div>
+          <div class="armory-outfit-desc">${esc(b.desc)}</div>
+          <div class="armory-outfit-foot">
+            ${unlocked
+              ? `<button type="button" class="btn btn-sm ${equipped ? 'btn-soft' : 'btn-primary'}" data-equip-banner="${b.id}" ${equipped ? 'disabled' : ''} style="width:100%;justify-content:center;">
+                  ${equipped ? '✓ Đang dùng Banner này' : '🎨 Trang bị Banner VIP'}
+                 </button>`
+              : `<div class="armory-lock-hint">🔒 ${esc(hint)}</div>`}
           </div>
         </div>`;
     }).join('');
@@ -1557,52 +1796,61 @@ export function openRankArmoryModal({
           <div style="display:flex;align-items:center;gap:10px;">
             ${renderRankCrestSvg(myTier, 38)}
             <div>
-              <h3 style="margin:0;color:var(--text-strong);font-size:16.5px;">🎭 Đấu Trường Danh Hiệu &amp; Tủ Trang Phục HSG·OJ</h3>
+              <h3 style="margin:0;color:var(--text-strong);font-size:16.5px;">🎭 Kho Danh Hiệu · Banner VIP &amp; Chiến Giáp HSG·OJ</h3>
               <div style="font-size:12px;color:var(--text-muted);">
-                Tích lũy điểm từ Đề thi &amp; Lộ trình để thăng ${COMPETITIVE_TIERS.length} bậc Rank và mở khóa trọn bộ <strong>${unlockedCount}/${COMPETITIVE_OUTFITS.length}</strong> Trang phục thi đấu!
+                Trang bị hiển thị trực tiếp trên <strong>Chat Thế Giới, Nhắn tin 1-1, Bảng Xếp Hạng &amp; Hồ Sơ</strong> (đồng bộ Cloud 0 Firestore reads)!
               </div>
             </div>
           </div>
           <button type="button" class="btn btn-sm" id="btnCloseArmory">✕</button>
         </div>
 
-        <div class="armory-me-strip">
-          <div style="display:flex;align-items:center;gap:12px;">
+        <!-- LIVE VIP BANNER & CHAT PREVIEW STRIP -->
+        <div class="armory-me-strip vip-banner-live ${curBannerObj.cls}" style="background:${curBannerObj.grad};border-color:${curBannerObj.border};box-shadow:0 10px 26px -10px ${curBannerObj.glow};">
+          <span class="vip-bn-sheen" aria-hidden="true"></span>
+          <div style="display:flex;align-items:center;gap:12px;position:relative;z-index:1;">
             ${renderCostumedAvatarSvg({
               username: uname,
               avatarColor: avMeta.color,
               outfitId: activeOutfit,
               tier: myTier,
-              size: 62,
+              size: 64,
               showRankFrame: true,
             })}
             <div>
               <div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap;">
-                <strong style="font-size:15px;color:var(--text-strong);">${esc(myPublicProfile?.displayName || userProfile?.displayName || 'Khách luyện tập')}</strong>
-                ${renderRankTitleBadgeHtml(myTier, 0, { compact: false })}
+                <strong style="font-size:15.5px;color:#fff;text-shadow:0 1px 4px rgba(0,0,0,0.45);">${esc(myPublicProfile?.displayName || userProfile?.displayName || 'Khách luyện tập')}</strong>
+                ${renderVipTitlePillHtml(curTitleObj, myTier, { compact: false })}
+                ${renderRankTitleBadgeHtml(myTier, 0, { compact: true })}
               </div>
-              <div style="font-size:12px;color:var(--text-muted);margin-top:4px;">
+              <div style="font-size:12px;color:rgba(241,245,249,0.88);margin-top:4px;">
                 ${myTier.nextTier
-                  ? `Cần thêm <strong class="mono" style="color:var(--primary);">${myTier.ptsToNext.toLocaleString('vi-VN')}đ</strong> (hoặc <strong>${myTier.acToNext} AC</strong>) để thăng hạng <strong>${esc(myTier.nextTier.name)}</strong>`
+                  ? `Cần thêm <strong class="mono" style="color:#fde047;">${myTier.ptsToNext.toLocaleString('vi-VN')}đ</strong> (hoặc <strong>${myTier.acToNext} AC</strong>) để thăng <strong>${esc(myTier.nextTier.name)}</strong> · Mẹo: Thi Thật ×10 tăng hạng siêu tốc!`
                   : '👑 Bạn đã chạm đỉnh tối hậu <strong>Thần Thoại Bất Diệt</strong>!'}
               </div>
-              <div class="progress-bar" style="height:6px;margin-top:5px;max-width:340px;">
-                <div class="progress-fill" style="width:${myTier.progressPct}%;background:${myTier.bgGrad};"></div>
+              <div class="progress-bar" style="height:6px;margin-top:5px;max-width:360px;background:rgba(15,23,42,0.45);">
+                <div class="progress-fill" style="width:${myTier.progressPct}%;background:linear-gradient(90deg,#fde047,#38bdf8,#c084fc);"></div>
               </div>
             </div>
           </div>
-          ${!userProfile ? `<button type="button" id="btnArmoryLogin" class="btn btn-sm btn-primary">🔑 Đăng nhập để lưu Cloud</button>` : ''}
+          ${!userProfile ? `<button type="button" id="btnArmoryLogin" class="btn btn-sm" style="background:#f59e0b;color:#fff;border-color:#fbbf24;position:relative;z-index:1;">🔑 Đăng nhập để lưu Cloud</button>` : ''}
         </div>
 
         <div class="sub-tabs" style="margin:10px 0 12px 0;">
-          <button type="button" class="sub-tab ${activeTab === 'outfits' ? 'active' : ''}" data-armory-tab="outfits">🛡 Tủ Trang Phục (${unlockedCount}/${COMPETITIVE_OUTFITS.length})</button>
-          <button type="button" class="sub-tab ${activeTab === 'tiers' ? 'active' : ''}" data-armory-tab="tiers">🏆 Hệ Thống ${COMPETITIVE_TIERS.length} Bậc Rank &amp; Huy Hiệu</button>
+          <button type="button" class="sub-tab ${activeTab === 'outfits' ? 'active' : ''}" data-armory-tab="outfits">🛡 Chiến Giáp (${unlockedOutfits}/${COMPETITIVE_OUTFITS.length})</button>
+          <button type="button" class="sub-tab ${activeTab === 'titles' ? 'active' : ''}" data-armory-tab="titles">👑 Danh Hiệu Chat (${unlockedTitles}/${COMPETITIVE_TITLES.length})</button>
+          <button type="button" class="sub-tab ${activeTab === 'banners' ? 'active' : ''}" data-armory-tab="banners">🎨 Banner VIP (${unlockedBanners}/${COMPETITIVE_BANNERS.length})</button>
+          <button type="button" class="sub-tab ${activeTab === 'tiers' ? 'active' : ''}" data-armory-tab="tiers">🏆 12 Bậc Rank</button>
         </div>
 
         <div class="armory-scroll-body">
           ${activeTab === 'outfits'
             ? `<div class="armory-outfits-grid">${outfitsHtml}</div>`
-            : `<div class="armory-tiers-grid">${tiersHtml}</div>`}
+            : activeTab === 'titles'
+              ? `<div class="armory-outfits-grid">${titlesHtml}</div>`
+              : activeTab === 'banners'
+                ? `<div class="armory-outfits-grid">${bannersHtml}</div>`
+                : `<div class="armory-tiers-grid">${tiersHtml}</div>`}
         </div>
       </div>`;
 
@@ -1619,14 +1867,28 @@ export function openRankArmoryModal({
     });
     backdrop.querySelectorAll('[data-equip-outfit]').forEach(btn => {
       btn.addEventListener('click', async () => {
-        const nextId = btn.dataset.equipOutfit;
         btn.disabled = true;
-        btn.textContent = '⏳ Đang mặc...';
-        activeOutfit = nextId;
-        saveLocalOutfit(uname, nextId);
-        if (onEquipOutfit) {
-          try { await onEquipOutfit(nextId); } catch (_) {}
-        }
+        btn.textContent = '⏳ Đang lưu...';
+        activeOutfit = btn.dataset.equipOutfit;
+        try { await commitCosmetics(); } catch (_) {}
+        renderModal();
+      });
+    });
+    backdrop.querySelectorAll('[data-equip-title]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang lưu...';
+        activeTitleId = btn.dataset.equipTitle;
+        try { await commitCosmetics(); } catch (_) {}
+        renderModal();
+      });
+    });
+    backdrop.querySelectorAll('[data-equip-banner]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        btn.disabled = true;
+        btn.textContent = '⏳ Đang lưu...';
+        activeBannerId = btn.dataset.equipBanner;
+        try { await commitCosmetics(); } catch (_) {}
         renderModal();
       });
     });
@@ -1634,6 +1896,130 @@ export function openRankArmoryModal({
 
   renderModal();
   backdrop.classList.add('open');
+}
+
+// ----------------------------------------------------------------------------
+//  6B. EPIC CANVAS PARTICLE & HOLOGRAPHIC RANK-UP / VICTORY CEREMONY VFX
+// ----------------------------------------------------------------------------
+export function launchArenaParticlesCanvas(hostEl, { colors = ['#fde047', '#38bdf8', '#c084fc', '#f59e0b', '#34d399'], count = 64, durationMs = 2100 } = {}) {
+  try {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    if (!hostEl) return;
+    const canvas = document.createElement('canvas');
+    canvas.className = 'vip-fx-canvas';
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    const w = hostEl.clientWidth || window.innerWidth;
+    const h = hostEl.clientHeight || window.innerHeight;
+    canvas.width = Math.max(1, Math.floor(w * dpr));
+    canvas.height = Math.max(1, Math.floor(h * dpr));
+    canvas.style.width = `${w}px`;
+    canvas.style.height = `${h}px`;
+    hostEl.appendChild(canvas);
+    const g = canvas.getContext('2d');
+    if (!g) { canvas.remove(); return; }
+    g.scale(dpr, dpr);
+
+    const cx = w / 2;
+    const cy = h * 0.44;
+    const parts = Array.from({ length: count }, (_, i) => {
+      const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.35;
+      const spd = 2.4 + Math.random() * 7.6;
+      return {
+        x: cx + (Math.random() - 0.5) * 32,
+        y: cy + (Math.random() - 0.5) * 24,
+        vx: Math.cos(angle) * spd,
+        vy: Math.sin(angle) * spd - 1.5,
+        size: 2.5 + Math.random() * 4.5,
+        color: colors[i % colors.length],
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 0.24,
+        shape: i % 3, // 0=star, 1=diamond, 2=spark
+      };
+    });
+
+    const start = performance.now();
+    const tick = (now) => {
+      const elapsed = Math.max(0, now - start);
+      const p = Math.min(1, elapsed / durationMs);
+      g.clearRect(0, 0, w, h);
+
+      // Expanding radial shockwave ring in first 48%
+      if (p < 0.48) {
+        const rp = Math.max(0, p / 0.48);
+        const r = Math.max(1, 24 + rp * Math.min(w, h) * 0.42);
+        g.save();
+        g.beginPath();
+        g.arc(cx, cy, r, 0, Math.PI * 2);
+        g.strokeStyle = `rgba(253,224,71,${Math.max(0, (1 - rp) * 0.55)})`;
+        g.lineWidth = Math.max(1, 5 * (1 - rp));
+        g.stroke();
+        g.restore();
+      }
+
+      const alpha = p < 0.7 ? 1 : (1 - (p - 0.7) / 0.3);
+      for (const pt of parts) {
+        pt.x += pt.vx;
+        pt.y += pt.vy;
+        pt.vx *= 0.982;
+        pt.vy = pt.vy * 0.982 + 0.09;
+        pt.rot += pt.vrot;
+        g.save();
+        g.translate(pt.x, pt.y);
+        g.rotate(pt.rot);
+        g.globalAlpha = Math.max(0, alpha);
+        g.fillStyle = pt.color;
+        if (pt.shape === 1) {
+          g.beginPath();
+          g.moveTo(0, -pt.size);
+          g.lineTo(pt.size * 0.75, 0);
+          g.lineTo(0, pt.size);
+          g.lineTo(-pt.size * 0.75, 0);
+          g.closePath();
+          g.fill();
+        } else {
+          g.fillRect(-pt.size * 0.65, -pt.size * 0.4, pt.size * 1.3, pt.size * 0.8);
+        }
+        g.restore();
+      }
+      if (p < 1 && canvas.isConnected) requestAnimationFrame(tick);
+      else canvas.remove();
+    };
+    requestAnimationFrame(tick);
+  } catch (_) {}
+}
+
+export function triggerRankUpCelebration({
+  kicker = 'THĂNG HẠNG ĐẤU TRƯỜNG HSG·OJ!',
+  title = '',
+  subtitle = '',
+  tier = null,
+  multiplier = 1,
+} = {}) {
+  try {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const old = document.getElementById('vipRankUpOverlay');
+    if (old) old.remove();
+    const t = tier || COMPETITIVE_TIERS[COMPETITIVE_TIERS.length - 1];
+    const el = document.createElement('div');
+    el.id = 'vipRankUpOverlay';
+    el.className = `vip-rankup-overlay ${t.tierCls}`;
+    el.innerHTML = `
+      <div class="vip-rankup-card">
+        <div class="vip-rankup-rays" aria-hidden="true"></div>
+        <div class="vip-rankup-crest">${renderRankCrestSvg(t, 112)}</div>
+        ${multiplier >= 3 ? `<div class="vip-rankup-mult">⚡ HỆ SỐ ×${multiplier} ĐIỂM XẾP HẠNG!</div>` : ''}
+        <div class="vip-rankup-kicker">${esc(kicker)}</div>
+        <div class="vip-rankup-title">${esc(title || t.name)}</div>
+        <div class="vip-rankup-sub">${esc(subtitle || t.motto)}</div>
+        <button type="button" class="btn btn-primary btn-sm vip-rankup-close">✨ Tiếp tục chinh phục</button>
+      </div>`;
+    document.body.appendChild(el);
+    launchArenaParticlesCanvas(el, { count: 78, durationMs: 2600 });
+    const close = () => { try { el.remove(); } catch (_) {} };
+    el.querySelector('.vip-rankup-close')?.addEventListener('click', close);
+    el.addEventListener('click', (e) => { if (e.target === el) close(); });
+    setTimeout(close, 5200);
+  } catch (_) {}
 }
 
 // ----------------------------------------------------------------------------

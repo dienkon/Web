@@ -76,6 +76,145 @@ const ROADMAP_CODE_RE = /^B(0[1-9]|[1-9][0-9])_(0[1-9]|[1-9][0-9])$/;
 const VALID_VERDICTS = new Set(['AC', 'WA', 'TLE', 'MLE', 'RTE', 'CE', 'NO_OUT', 'PARTIAL']);
 const VALID_CRM_STATUSES = new Set(['active', 'excellent', 'watch', 'inactive', 'paused']);
 
+function parseScoreModeMetaLocal(rawMode = 'test') {
+  const str = String(rawMode || 'test').toLowerCase();
+  let multiplier = 1;
+  const mMatch = str.match(/_m(\d+)/);
+  if (mMatch) {
+    const mv = Number(mMatch[1]);
+    if (mv === 10) multiplier = 10;
+    else if (mv === 4) multiplier = 4;
+    else if (mv === 3) multiplier = 3;
+  }
+  let solveSec = 0;
+  const tMatch = str.match(/_t(\d+)/);
+  if (tMatch) solveSec = Math.max(0, Number(tMatch[1]) || 0);
+  return { multiplier, solveSec };
+}
+
+let communityStatsCache = null; // { ts, problemStats: Map, userBonusMap: Map, totalSubmissions: number }
+const TTL_COMMUNITY_STATS_MS = 90 * 1000;
+
+export function getCachedCommunityStats() {
+  return communityStatsCache;
+}
+
+function buildCommunityStatsFromSubs(subsList = []) {
+  const probMap = new Map(); // probCode -> { solvedUids: Set, totalAttempts, acAttempts, solveSecSum, solveSecCnt, bestSolveSec }
+  const userProbBonus = new Map(); // uid -> Map<probCode, bestBonusPts>
+  const userMeta = new Map(); // uid -> { realAcProbs: Set, strictAcProbs: Set, timedAcProbs: Set, solveSecSum, solveSecCnt }
+
+  for (const s of subsList) {
+    if (!s || !s.probCode) continue;
+    const pc = String(s.probCode);
+    const uid = String(s.uid || '');
+    const isAc = s.verdict === 'AC';
+    const earned = Math.max(0, Number(s.earnedPoints || 0));
+    const { multiplier, solveSec } = parseScoreModeMetaLocal(s.scoreMode);
+
+    let ps = probMap.get(pc);
+    if (!ps) {
+      ps = { solvedUids: new Set(), totalAttempts: 0, acAttempts: 0, solveSecSum: 0, solveSecCnt: 0, bestSolveSec: 0 };
+      probMap.set(pc, ps);
+    }
+    ps.totalAttempts++;
+    if (isAc) {
+      ps.acAttempts++;
+      if (uid) ps.solvedUids.add(uid);
+      if (solveSec > 0 && solveSec <= 28800) {
+        ps.solveSecSum += solveSec;
+        ps.solveSecCnt++;
+        if (ps.bestSolveSec === 0 || solveSec < ps.bestSolveSec) ps.bestSolveSec = solveSec;
+      }
+    }
+
+    if (uid) {
+      let um = userMeta.get(uid);
+      if (!um) {
+        um = { realAcProbs: new Set(), strictAcProbs: new Set(), timedAcProbs: new Set(), solveSecSum: 0, solveSecCnt: 0 };
+        userMeta.set(uid, um);
+      }
+      if (isAc && solveSec > 0 && solveSec <= 28800) {
+        um.solveSecSum += solveSec;
+        um.solveSecCnt++;
+      }
+      if (multiplier > 1 && earned > 0) {
+        const extraBonus = Number(((multiplier - 1) * earned).toFixed(2));
+        if (!userProbBonus.has(uid)) userProbBonus.set(uid, new Map());
+        const pBonus = userProbBonus.get(uid);
+        const prev = pBonus.get(pc) || 0;
+        if (extraBonus > prev) pBonus.set(pc, extraBonus);
+        if (isAc) {
+          if (multiplier >= 10) um.realAcProbs.add(pc);
+          else if (multiplier >= 4) um.strictAcProbs.add(pc);
+          else if (multiplier >= 3) um.timedAcProbs.add(pc);
+        }
+      }
+    }
+  }
+
+  const problemStats = new Map();
+  for (const [pc, ps] of probMap.entries()) {
+    problemStats.set(pc, {
+      solvedUsersCount: ps.solvedUids.size,
+      totalAttempts: ps.totalAttempts,
+      acAttempts: ps.acAttempts,
+      acRatePct: ps.totalAttempts > 0 ? Math.round((ps.acAttempts / ps.totalAttempts) * 100) : 0,
+      avgSolveSec: ps.solveSecCnt > 0 ? Math.round(ps.solveSecSum / ps.solveSecCnt) : 0,
+      bestSolveSec: ps.bestSolveSec,
+    });
+  }
+
+  const userBonusMap = new Map();
+  const allUids = new Set([...userProbBonus.keys(), ...userMeta.keys()]);
+  for (const uid of allUids) {
+    const pBonus = userProbBonus.get(uid);
+    let bonusSum = 0;
+    if (pBonus) {
+      for (const v of pBonus.values()) bonusSum += v;
+    }
+    const um = userMeta.get(uid);
+    userBonusMap.set(uid, {
+      contestBonusPoints: Number(bonusSum.toFixed(2)),
+      realExamAcCount: um ? um.realAcProbs.size : 0,
+      strictAcCount: um ? um.strictAcProbs.size : 0,
+      timedAcCount: um ? um.timedAcProbs.size : 0,
+      avgSolveSec: (um && um.solveSecCnt > 0) ? Math.round(um.solveSecSum / um.solveSecCnt) : 0,
+    });
+  }
+
+  return {
+    ts: Date.now(),
+    problemStats,
+    userBonusMap,
+    totalSubmissions: subsList.length,
+  };
+}
+
+export async function fetchCommunitySubmissionsStats(forceRefresh = false) {
+  if (!forceRefresh && communityStatsCache && Date.now() - communityStatsCache.ts <= TTL_COMMUNITY_STATS_MS) {
+    quotaStats.cacheHits++;
+    return communityStatsCache;
+  }
+  try {
+    const snap = await get(ref(rtdb, 'public/submissions'));
+    quotaStats.rtdbOps++;
+    const list = parseSubsSnapshot(snap);
+    communityStatsCache = buildCommunityStatsFromSubs(list);
+    return communityStatsCache;
+  } catch (err) {
+    console.warn('Community stats fetch note:', err?.message);
+    if (!communityStatsCache) {
+      communityStatsCache = buildCommunityStatsFromSubs([]);
+    }
+    return communityStatsCache;
+  }
+}
+
+export function invalidateCommunityStatsCache() {
+  communityStatsCache = null;
+}
+
 export function isOfficialExamCode(code) {
   return OFFICIAL_EXAM_CODES.has(String(code || ''));
 }
@@ -1028,9 +1167,24 @@ export async function recordCloudSubmission(userProfile, record) {
   const codeLen = Math.min(32768, Math.max(1, safeCode.trim().length));
   const codeHash = await computeCodeSha256Hex(safeCode);
   const judgeEngine = record.judgeEngine === 'local' ? 'local' : 'cloud';
-  const problemWithAudit = record.aiAudit && typeof record.aiAudit === 'object'
-    ? { ...(record.problem || {}), _aiAudit: compactAiAuditForResultJson(record.aiAudit) }
-    : record.problem;
+  const solveDurationSec = Math.min(86400, Math.max(0, Math.round(Number(record.solveDurationSec) || 0)));
+  const scoreMultiplier = Number(record.scoreMultiplier || 1);
+  const contestMode = String(record.contestMode || 'practice');
+  const contestId = String(record.contestId || examId);
+  const extraMeta = {
+    solveDurationSec,
+    scoreMultiplier,
+    contestMode,
+    contestId,
+    multipliedPoints: Number((earnedPoints * scoreMultiplier).toFixed(2)),
+  };
+  const isAdmUser = userProfile.role === 'admin' || uid === ROOT_ADMIN_UID;
+  const effectiveAudit = isAdmUser && record.aiAudit
+    ? { ...record.aiAudit, score: 0, staticScore: 0, behaviorScore: 0, riskLevel: 'clean', reviewStatus: 'cleared', topReasons: '👑 Bài nộp của Quản trị viên / Giáo viên (Miễn kiểm AI · 0%)' }
+    : record.aiAudit;
+  const problemWithAudit = effectiveAudit && typeof effectiveAudit === 'object'
+    ? { ...(record.problem || {}), _aiAudit: compactAiAuditForResultJson(effectiveAudit), _meta: extraMeta }
+    : { ...(record.problem || {}), _meta: extraMeta };
   const safeResult = compactResultJson(problemWithAudit);
 
   // 1. Unified public submission metadata -> RTDB (server-validated maxPoints, cooldown, codeLen/codeHash!)
@@ -1061,7 +1215,7 @@ export async function recordCloudSubmission(userProfile, record) {
   quotaStats.rtdbOps++;
 
   // 1B. Silent Admin-only Anti-AI Audit record -> RTDB /admin_ai_audit/{subId} (NEVER blocks submission!)
-  if (record.aiAudit && typeof record.aiAudit === 'object') {
+  if (effectiveAudit && typeof effectiveAudit === 'object') {
     recordSubmissionAiAudit(userProfile, {
       subId,
       examId,
@@ -1069,10 +1223,14 @@ export async function recordCloudSubmission(userProfile, record) {
       verdict,
       earnedPoints: Number(earnedPoints.toFixed(2)),
       maxPoints: Number(maxPoints.toFixed(2)),
+      reviewStatus: isAdmUser ? 'cleared' : (effectiveAudit.reviewStatus || 'pending'),
+      reviewNote: isAdmUser ? 'Miễn kiểm AI (Quản trị viên)' : (effectiveAudit.reviewNote || ''),
+      reviewedAt: isAdmUser ? ts : 0,
       ts,
       createdAt: nowIso,
-    }, record.aiAudit).catch(() => {});
+    }, effectiveAudit).catch(() => {});
   }
+  invalidateCommunityStatsCache();
 
   // 2. Private source code & 20-test breakdown -> Firestore (owner/admin readable)
   const privPayload = {
@@ -1733,40 +1891,44 @@ export async function adminUpdateStudentAccount(uid, patch = {}) {
     } catch (_) {}
   }
 
-  // Sync RTDB public/profiles & public/leaderboard if displayName/school/targetGoal/bio updated
+  // Sync RTDB public/profiles & public/leaderboard if displayName/school/targetGoal/bio/avatarColor updated
   const hasPublicPatch =
     fsPatch.displayName !== undefined ||
     patch.school !== undefined ||
     patch.targetGoal !== undefined ||
-    patch.bio !== undefined;
+    patch.bio !== undefined ||
+    patch.avatarColor !== undefined;
   if (hasPublicPatch) {
     const existingPub = (await fetchPublicProfileByUid(uid, true)) || {};
     const existingLbSnap = await get(ref(rtdb, `public/leaderboard/${uid}`));
     quotaStats.rtdbOps++;
     const existingLb = existingLbSnap.exists() ? existingLbSnap.val() : null;
     const nowTs = Date.now();
+    const cleanAvColor = patch.avatarColor !== undefined ? String(patch.avatarColor || '#2563eb').trim().slice(0, 24) : undefined;
     if (existingPub.username) {
       const pubUpd = { updatedAt: nowTs };
       if (fsPatch.displayName !== undefined) pubUpd.displayName = fsPatch.displayName;
       if (patch.school !== undefined) pubUpd.school = String(patch.school || '').trim().slice(0, 80);
       if (patch.targetGoal !== undefined) pubUpd.targetGoal = String(patch.targetGoal || '').trim().slice(0, 80);
       if (patch.bio !== undefined) pubUpd.bio = String(patch.bio || '').trim().slice(0, 160);
+      if (cleanAvColor !== undefined) pubUpd.avatarColor = cleanAvColor;
       await update(ref(rtdb, `public/profiles/${uid}`), pubUpd);
       quotaStats.rtdbOps++;
       const nextPub = { ...existingPub, ...pubUpd };
       publicProfileCache.set(uid, { ts: nowTs, data: nextPub });
       if (adminAllProfilesCache) adminAllProfilesCache.map.set(uid, nextPub);
     }
-    if (existingLb && fsPatch.displayName !== undefined) {
-      await update(ref(rtdb, `public/leaderboard/${uid}`), {
-        displayName: fsPatch.displayName,
-        updatedAt: nowTs,
-      });
+    if (existingLb && (fsPatch.displayName !== undefined || cleanAvColor !== undefined)) {
+      const lbUpd = { updatedAt: nowTs };
+      if (fsPatch.displayName !== undefined) lbUpd.displayName = fsPatch.displayName;
+      if (cleanAvColor !== undefined) lbUpd.avatarColor = cleanAvColor;
+      await update(ref(rtdb, `public/leaderboard/${uid}`), lbUpd);
       quotaStats.rtdbOps++;
       if (adminRosterCache) {
         const row = adminRosterCache.items.find(x => x.uid === uid);
         if (row) {
-          row.displayName = fsPatch.displayName;
+          if (fsPatch.displayName !== undefined) row.displayName = fsPatch.displayName;
+          if (cleanAvColor !== undefined) row.avatarColor = cleanAvColor;
           row.updatedAt = nowTs;
         }
       }
@@ -2019,6 +2181,100 @@ export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete =
   return fullPub;
 }
 
+export async function adminUpdateStudentRoadmapProblem(uid, probCode, { score = 0, maxPoints = 100, done = false, removeEntry = false } = {}) {
+  if (!uid) throw new Error('Thiếu UID học sinh.');
+  const code = String(probCode || '').trim().toUpperCase();
+  if (!ROADMAP_CODE_RE.test(code)) throw new Error(`Mã bài Lộ trình không hợp lệ (${code}). Dùng định dạng B01_01..B99_99.`);
+
+  const existingPub = (await fetchPublicProfileByUid(uid, true)) || {};
+  const fsUser = userProfileCache.get(uid) || {};
+  const roadmapScores = { ...(existingPub.roadmapScores || {}) };
+  const roadmapDone = { ...(existingPub.roadmapDone || {}) };
+
+  if (removeEntry || (Number(score) <= 0 && !done)) {
+    delete roadmapScores[code];
+    delete roadmapDone[code];
+  } else {
+    const cap = Math.min(100, Math.max(1, Number(maxPoints) || 100));
+    const cleanScore = done ? cap : Number(Math.min(cap, Math.max(0, Number(score) || 0)).toFixed(2));
+    roadmapScores[code] = cleanScore;
+    if (done || cleanScore >= cap - 1e-6) roadmapDone[code] = true;
+    else delete roadmapDone[code];
+  }
+
+  const username = normalizeUsername(existingPub.username || fsUser.username) || 'student';
+  const displayName = String(existingPub.displayName || fsUser.displayName || username).slice(0, 50);
+  const avatarColor = String(existingPub.avatarColor || '#2563eb').slice(0, 24);
+  const metrics = summarizeProfileMetrics({
+    examScores: existingPub.examScores || {},
+    roadmapScores,
+    roadmapDone,
+    activity: existingPub.activity || {},
+    _examAc: {},
+  });
+  const nowTs = getServerNowMs();
+
+  const nextPub = {
+    username,
+    displayName,
+    bio: String(existingPub.bio || '').slice(0, 160),
+    school: String(existingPub.school || '').slice(0, 80),
+    targetGoal: String(existingPub.targetGoal || 'Chinh phục Giải HSG Tin học THPT').slice(0, 80),
+    avatarColor,
+    joinedAt: existingPub.joinedAt || fsUser.createdAt || new Date().toISOString(),
+    totalPoints: metrics.totalPoints,
+    examPoints: metrics.examPoints,
+    roadmapPoints: metrics.roadmapPoints,
+    solvedCount: metrics.solvedCount,
+    examSolved: metrics.examSolved,
+    roadmapSolved: metrics.roadmapSolved,
+    totalSubs: Number(existingPub.totalSubs || 0),
+    acSubs: Number(existingPub.acSubs || 0),
+    currentStreak: metrics.currentStreak,
+    maxStreak: Math.max(Number(existingPub.maxStreak || 0), metrics.maxStreak),
+    updatedAt: nowTs,
+  };
+  if (existingPub.lastSubId) nextPub.lastSubId = existingPub.lastSubId;
+  if (Number(existingPub.lastSubAt || 0) > 0) nextPub.lastSubAt = Number(existingPub.lastSubAt);
+  if (Number(existingPub.lastAcAt || 0) > 0) nextPub.lastAcAt = Number(existingPub.lastAcAt);
+  if (Object.keys(metrics.examScores).length) nextPub.examScores = metrics.examScores;
+  if (Object.keys(metrics.roadmapScores).length) nextPub.roadmapScores = metrics.roadmapScores;
+  if (Object.keys(metrics.roadmapDone).length) nextPub.roadmapDone = metrics.roadmapDone;
+  if (existingPub.activity && Object.keys(existingPub.activity).length) nextPub.activity = existingPub.activity;
+
+  const lbPayload = {
+    username,
+    displayName,
+    totalPoints: nextPub.totalPoints,
+    examPoints: nextPub.examPoints,
+    roadmapPoints: nextPub.roadmapPoints,
+    solvedCount: nextPub.solvedCount,
+    examSolved: nextPub.examSolved,
+    roadmapSolved: nextPub.roadmapSolved,
+    currentStreak: nextPub.currentStreak,
+    maxStreak: nextPub.maxStreak,
+    totalSubs: nextPub.totalSubs,
+    acSubs: nextPub.acSubs,
+    avatarColor,
+    updatedAt: nowTs,
+  };
+  if (Object.keys(metrics.examScores).length) lbPayload.scores = metrics.examScores;
+
+  await set(ref(rtdb, `public/profiles/${uid}`), nextPub);
+  await set(ref(rtdb, `public/leaderboard/${uid}`), lbPayload);
+  quotaStats.rtdbOps += 2;
+
+  const fullPub = { uid, ...nextPub };
+  publicProfileCache.set(uid, { ts: nowTs, data: fullPub });
+  if (adminAllProfilesCache) adminAllProfilesCache.map.set(uid, fullPub);
+  if (adminRosterCache) {
+    const idx = adminRosterCache.items.findIndex(x => x.uid === uid);
+    if (idx >= 0) adminRosterCache.items[idx] = { uid, ...lbPayload };
+    else adminRosterCache.items.push({ uid, ...lbPayload });
+  }
+  return fullPub;
+}
+
 export async function adminDeleteSubmission(subId) {
   if (!subId) return;
   await Promise.all([
@@ -2035,20 +2291,73 @@ export async function adminDeleteSubmission(subId) {
   submissionCodeCache.delete(subId);
   removeSubCodeLruEntry(subId);
   adminUserSubsCache.clear();
+  invalidateCommunityStatsCache();
 }
 
-export async function adminDeleteStudentData(uid) {
+export async function adminDeleteSubmissionsAndRecalculateMulti(subsArray = [], probMaxMap = {}) {
+  const byUid = new Map();
+  const orphanIds = [];
+  for (const item of subsArray) {
+    const sid = item?.subId || item?.id;
+    const uid = item?.uid || '';
+    if (!sid) continue;
+    if (uid) {
+      if (!byUid.has(uid)) byUid.set(uid, []);
+      byUid.get(uid).push(sid);
+    } else {
+      orphanIds.push(sid);
+    }
+  }
+  for (const sid of orphanIds) {
+    await adminDeleteSubmission(sid);
+  }
+  let deletedCount = orphanIds.length;
+  const affectedUids = [];
+  for (const [uid, sids] of byUid.entries()) {
+    await adminRevokeSubmissionsAndRecalculate(uid, sids, probMaxMap);
+    deletedCount += sids.length;
+    affectedUids.push(uid);
+  }
+  invalidateCommunityStatsCache();
+  return { deletedCount, affectedUsers: affectedUids.length };
+}
+
+export async function adminDeleteStudentData(uid, { deleteSubmissions = true } = {}) {
   if (!uid) throw new Error('Thiếu UID.');
   if (uid === ROOT_ADMIN_UID) throw new Error('Không thể xóa tài khoản Quản trị gốc.');
   if (uid === auth.currentUser?.uid) throw new Error('Không thể tự xóa tài khoản đang đăng nhập.');
+
+  let deletedSubs = 0;
+  if (deleteSubmissions) {
+    try {
+      const allSubs = await adminFetchAllSubmissionsSnapshot();
+      const userSubs = allSubs.filter(s => s.uid === uid);
+      for (const s of userSubs) {
+        await adminDeleteSubmission(s.id).catch(() => {});
+        deletedSubs++;
+      }
+      // Also purge any orphan AI audit entries for this UID
+      if (adminAiAuditsCache?.map) {
+        for (const [sid, aud] of Array.from(adminAiAuditsCache.map.entries())) {
+          if (aud?.uid === uid) {
+            await remove(ref(rtdb, `admin_ai_audit/${sid}`)).catch(() => {});
+            adminAiAuditsCache.map.delete(sid);
+            removeLocalAiAuditEntry(sid);
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   await Promise.all([
     remove(ref(rtdb, `public/leaderboard/${uid}`)).catch(() => {}),
     remove(ref(rtdb, `public/profiles/${uid}`)).catch(() => {}),
+    remove(ref(rtdb, `public/presence/${uid}`)).catch(() => {}),
     remove(ref(rtdb, `admin_crm/students/${uid}`)).catch(() => {}),
     remove(ref(rtdb, `exam_live/${uid}`)).catch(() => {}),
     remove(ref(rtdb, `exam_actions/${uid}`)).catch(() => {}),
   ]);
-  quotaStats.rtdbOps += 5;
+  quotaStats.rtdbOps += 6;
   try {
     await deleteDoc(doc(db, 'users', uid));
     trackFsWrite('users', 1, `deleteUser:${uid.slice(0, 8)}`);
@@ -2066,6 +2375,8 @@ export async function adminDeleteStudentData(uid) {
     adminFsUsersCache.items = adminFsUsersCache.items.filter(x => x.uid !== uid);
     writeSessionTimed(ADMIN_FS_USERS_SESSION_KEY, adminFsUsersCache.items);
   }
+  invalidateCommunityStatsCache();
+  return { deletedSubs };
 }
 
 // --------------------- RTDB Real Exam Live Proctoring (0 Firestore Reads!) ---------------------
@@ -2513,12 +2824,19 @@ export async function adminSaveAiAuditRecord(subMeta, aiAudit) {
   return hydrated;
 }
 
-export async function adminUpdateAiAuditReview(subId, { reviewStatus, reviewNote = '' }) {
+export async function adminUpdateAiAuditReview(subId, { reviewStatus, reviewNote = '', forceZeroAi = false }) {
   if (!subId) return null;
   const status = VALID_AI_REVIEW_STATUSES.has(reviewStatus) ? reviewStatus : 'pending';
   const note = String(reviewNote || '').trim().slice(0, 500);
   const reviewedAt = Date.now();
   const patch = { reviewStatus: status, reviewNote: note, reviewedAt };
+  if (forceZeroAi || status === 'cleared') {
+    patch.aiScore = 0;
+    patch.staticScore = 0;
+    patch.behaviorScore = 0;
+    patch.riskLevel = 'clean';
+    patch.topReasons = note ? `✅ Đã đặt AI = 0% · ${note}`.slice(0, 300) : '✅ Giáo viên đã xác nhận sạch (AI = 0%)';
+  }
 
   const localMap = readLocalAiAuditsMap();
   if (localMap[subId]) {
@@ -2533,6 +2851,20 @@ export async function adminUpdateAiAuditReview(subId, { reviewStatus, reviewNote
     quotaStats.rtdbOps++;
   } catch (_) {}
   return patch;
+}
+
+export async function adminZeroAiAudit(subId, note = 'Giáo viên duyệt sạch (AI = 0%)') {
+  return adminUpdateAiAuditReview(subId, { reviewStatus: 'cleared', reviewNote: note, forceZeroAi: true });
+}
+
+export async function adminBulkZeroAiAudits(subIds = [], note = 'Giáo viên duyệt sạch hàng loạt (AI = 0%)') {
+  let ok = 0;
+  for (const sid of subIds) {
+    if (!sid) continue;
+    await adminZeroAiAudit(sid, note);
+    ok++;
+  }
+  return ok;
 }
 
 // --------------------- RTDB Realtime Online Presence (0 Firestore Reads!) ---------------------

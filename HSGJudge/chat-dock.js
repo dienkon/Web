@@ -33,12 +33,16 @@ import {
   getCachedChatMediaSync,
   fetchChatDirectoryUsers,
   makeDmRoomId,
-} from './firebase-client.js?v=20261231i';
+} from './firebase-client.js?v=20270101c';
 import {
   getCompetitiveTier,
   renderRankCrestSvg,
   renderCostumedAvatarSvg,
-} from './rank-showcase.js?v=20261231f';
+  resolveUserTitle,
+  resolveUserBanner,
+  renderVipTitlePillHtml,
+} from './rank-showcase.js?v=20270101c';
+import { renderBrandEmblemSvg } from './brand-assets.js?v=20270101c';
 
 const STORAGE_WORLD_SEEN_KEY = 'hsgoj_world_chat_seen_ts_v1';
 const FEATURED_ONLINE_LIMIT = 6;
@@ -850,10 +854,12 @@ function mountShell() {
       <!-- TOP HUB HEADER -->
       <div class="cd-hdr">
         <div class="cd-hdr-left">
+          ${renderBrandEmblemSvg(22, 'cd-hdr-logo')}
           <span class="od-live-dot"></span>
-          <strong class="cd-hdr-title" id="cdHdrTitle">Trực tuyến &amp; Chat</strong>
+          <strong class="cd-hdr-title" id="cdHdrTitle">HSG·OJ Chat VIP</strong>
         </div>
         <div class="cd-hdr-actions">
+          <button type="button" class="cd-icon-btn cd-armory-quick" id="cdBtnArmory" title="Đổi Danh Hiệu Chat &amp; Banner VIP">👑</button>
           <button type="button" class="cd-icon-btn" id="cdBtnWide" title="Mở rộng / Thu gọn khung">⤢</button>
           <button type="button" class="cd-icon-btn" id="cdBtnClose" title="Thu gọn (Esc)">✕</button>
         </div>
@@ -1079,6 +1085,11 @@ function bindShellEvents() {
     getEl('chatDockHub')?.classList.toggle('is-wide', ui.wide);
     const btn = getEl('cdBtnWide');
     if (btn) btn.textContent = ui.wide ? '⤡' : '⤢';
+  });
+
+  getEl('cdBtnArmory')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    ctx?.openArmory?.('titles');
   });
 
   // Tab switchers
@@ -2372,6 +2383,7 @@ function renderOnlineTab() {
           <div class="od-user-name-line">
             <a href="#/profile/${encodeURIComponent(u.username)}" class="od-user-name">${esc(u.displayName || u.username)}</a>
             ${isMe ? '<span class="od-me-tag">Bạn</span>' : ''}
+            ${renderVipTitlePillHtml(u, tier, { compact: true })}
             ${renderRankCrestSvg(tier, 14, 'od-mini-crest')}
           </div>
           <div class="od-user-act-line">
@@ -2594,11 +2606,13 @@ function renderActiveRoomHeader() {
         <div class="cd-room-world-main">
           <span class="cd-world-globe">🌍</span>
           <div>
-            <strong>Kênh Chat Thế Giới</strong>
-            <div class="cd-room-sub">Tự lưu vĩnh viễn · ${onlineCnt} online · Hỗ trợ dán ảnh Ctrl+V</div>
+            <strong>Kênh Chat Thế Giới VIP</strong>
+            <div class="cd-room-sub">${onlineCnt} online · Banner VIP · Ctrl+V ảnh</div>
           </div>
         </div>
+        <button type="button" class="btn btn-sm cd-room-cos-btn" data-cd-open-titles="1" title="Chọn Danh hiệu &amp; Banner hiển thị khi chat">👑 Danh hiệu</button>
       </div>`;
+    hdr.querySelector('[data-cd-open-titles]')?.addEventListener('click', () => ctx?.openArmory?.('titles'));
     return;
   }
 
@@ -2606,9 +2620,10 @@ function renderActiveRoomHeader() {
     const p = ui.activeDmPartner;
     const live = ctx.getOnlineByUidMap().get(p.uid);
     const tier = getCompetitiveTier(live?.totalPoints ?? p.totalPoints, live?.solvedCount ?? p.solvedCount);
+    const pBanner = resolveUserBanner({ ...p, avatarColor: live?.avatarColor || p.avatarColor }, tier);
     const subText = live ? formatPresenceActionText(live) : 'Ngoại tuyến · Tin nhắn vẫn được lưu';
     hdr.innerHTML = `
-      <div class="cd-room-dm-bar">
+      <div class="cd-room-dm-bar vip-dm-banner ${pBanner.cls}" style="--dm-bn-grad:${pBanner.grad};--dm-bn-bd:${pBanner.border};">
         <button type="button" class="cd-back-btn" id="cdBtnDmBack" title="Quay lại danh sách tin nhắn">←</button>
         <a href="#/profile/${encodeURIComponent(p.username)}" class="cd-room-dm-ident" title="Xem hồ sơ">
           ${renderCostumedAvatarSvg({
@@ -2616,11 +2631,14 @@ function renderActiveRoomHeader() {
             avatarColor: live?.avatarColor || p.avatarColor,
             tier,
             size: 32,
-            showRankFrame: false,
+            showRankFrame: true,
             isOnline: Boolean(live),
           })}
           <div style="min-width:0;">
-            <div class="cd-room-dm-name">${esc(p.displayName)}</div>
+            <div class="cd-room-dm-name" style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
+              <span>${esc(p.displayName)}</span>
+              ${renderVipTitlePillHtml({ ...p, avatarColor: live?.avatarColor || p.avatarColor }, tier, { compact: true })}
+            </div>
             <div class="cd-room-sub${live ? ' is-online' : ''}">${live ? '● ' : ''}${esc(subText)}</div>
           </div>
         </a>
@@ -2803,6 +2821,9 @@ function renderActiveChatMessages(autoScroll = false) {
       }
     }
 
+    const isAdmSender = m.role === 'admin';
+    const senderTitle = resolveUserTitle(m, tier, { isAdmin: isAdmSender });
+    const senderBanner = resolveUserBanner(m, tier, { isAdmin: isAdmSender });
     const canDelete = isMine || (ui.tab === 'world' && isAdm);
     const canDmSender = ui.tab === 'world' && !isMine && Boolean(myUid);
 
@@ -2821,25 +2842,27 @@ function renderActiveChatMessages(autoScroll = false) {
                username: m.username,
                avatarColor: m.avatarColor,
                tier,
-               size: 30,
-               showRankFrame: false,
+               size: 32,
+               showRankFrame: true,
                isOnline: onlineMap.has(m.uid),
              })}</button>`
           : renderCostumedAvatarSvg({
               username: m.username,
               avatarColor: m.avatarColor,
               tier,
-              size: 30,
-              showRankFrame: false,
+              size: 32,
+              showRankFrame: true,
               isOnline: onlineMap.has(m.uid),
             })}
       </div>` : (!isMine ? '<div class="cd-msg-av-spacer"></div>' : '');
 
-    const senderHeadHtml = (!isMine && !isGrouped) ? `
-      <div class="cd-msg-sender">
-        <a href="#/profile/${encodeURIComponent(m.username)}" class="cd-msg-sender-name">${esc(m.displayName || m.username)}</a>
-        ${m.role === 'admin' ? '<span class="cd-admin-tag">GV</span>' : ''}
-        ${renderRankCrestSvg(tier, 13, 'od-mini-crest')}
+    const senderHeadHtml = !isGrouped ? `
+      <div class="cd-msg-sender cd-vip-nameplate ${senderBanner.cls}${isMine ? ' is-mine-plate' : ''}" style="--np-grad:${senderBanner.grad};--np-bd:${senderBanner.border};--np-glow:${senderBanner.glow};">
+        <span class="cd-np-banner-bar" aria-hidden="true">${senderBanner.icon}</span>
+        ${!isMine ? `<a href="#/profile/${encodeURIComponent(m.username)}" class="cd-msg-sender-name">${esc(m.displayName || m.username)}</a>` : `<span class="cd-msg-sender-name is-me-lbl">${esc(m.displayName || m.username)}</span>`}
+        ${isAdmSender ? '<span class="cd-admin-tag">👑 GV</span>' : ''}
+        ${renderVipTitlePillHtml(senderTitle, tier, { compact: true, isAdmin: isAdmSender })}
+        ${renderRankCrestSvg(tier, 14, 'od-mini-crest')}
         ${canDmSender ? `
           <button type="button" class="cd-sender-dm-link"
             data-cd-msg-dm-uid="${esc(m.uid)}"

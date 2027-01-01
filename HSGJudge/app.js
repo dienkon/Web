@@ -66,12 +66,15 @@ import {
   adminSendExamAction,
   adminDeleteLiveExamSession,
   adminUpdateAiAuditReview,
+  adminZeroAiAudit,
+  fetchCommunitySubmissionsStats,
+  getCachedCommunityStats,
   clearClientCaches,
   startUserPresence,
   updateUserPresence,
   stopUserPresence,
   subscribeOnlinePresence,
-} from './firebase-client.js?v=20261231i';
+} from './firebase-client.js?v=20270101c';
 import {
   initChatDock,
   syncChatDockVisibility,
@@ -82,7 +85,7 @@ import {
   openDirectChatWithUser,
   closeChatDockPanel,
   isChatDockOpen,
-} from './chat-dock.js?v=20261231i';
+} from './chat-dock.js?v=20270101c';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -91,9 +94,26 @@ import {
 import {
   createEditorBehaviorTracker,
   analyzeSubmissionForAI,
+  createAdminExemptAiAudit,
   formatSecBrief,
   getAiRiskMeta,
-} from './ai-detector.js?v=20261230b';
+} from './ai-detector.js?v=20270101c';
+import {
+  CONTEST_MODES,
+  encodeSubmissionScoreMode,
+  parseSubmissionScoreMode,
+  formatSolveDuration,
+  buildAllContestsList,
+} from './contests-catalog.js?v=20270101c';
+import {
+  renderBrandEmblemSvg,
+  renderPartnerEcosystemStripHtml,
+} from './brand-assets.js?v=20270101c';
+import {
+  openOnboardingTourModal,
+  renderGuidePage,
+  hasSeenOnboardingTour,
+} from './onboarding-guide.js?v=20270101c';
 import {
   SKILL_TOPICS,
   SKILL_TOPICS_MAP,
@@ -160,18 +180,26 @@ import {
 import {
   COMPETITIVE_TIERS,
   COMPETITIVE_OUTFITS,
+  COMPETITIVE_TITLES,
+  COMPETITIVE_BANNERS,
   getCompetitiveTier,
   parseAvatarColorMeta,
   packAvatarColorMeta,
   saveLocalOutfit,
+  saveLocalCosmetics,
   resolveUserOutfitId,
+  resolveUserTitle,
+  resolveUserBanner,
+  renderVipTitlePillHtml,
   renderRankCrestSvg,
   renderCostumedAvatarSvg,
   renderRankTitleBadgeHtml,
   renderHonorBadgesHtml,
   openRankArmoryModal,
   openRivalDuelModal,
-} from './rank-showcase.js?v=20261231f';
+  launchArenaParticlesCanvas,
+  triggerRankUpCelebration,
+} from './rank-showcase.js?v=20270101c';
 import {
   openProblemPdfModal,
 } from './problem-pdf.js?v=20261231e';
@@ -214,7 +242,11 @@ function clampNum(v, min, max, fallback) {
 
 const state = {
   exams: [],
+  allContests: [], // All 17 contests (5 official + 12 curated extra!)
+  contestFilter: 'ALL',
   problemsMap: new Map(), // code -> { exam, prob, idx }
+  communityStats: null,   // { problemStats: Map, userBonusMap: Map, totalSubmissions }
+  zenMode: false,         // Focus/Zen Mode in Problem IDE (Alt+Z)
   roadmapData: null,
   roadmapChaptersMap: new Map(), // CH01..CH12 -> chapter index
   roadmapLessonsMap: new Map(),  // L01..L99 -> { chapter, lesson }
@@ -594,11 +626,11 @@ function getUnfinishedRecentWork(limit = 6) {
   return out.slice(0, limit);
 }
 
-// --------------------- Grand Opening Entrance Effect (Non-Blocking) ---------------------
+// --------------------- Grand Opening Entrance Effect (VIP Particle Stage) ---------------------
 function playGrandEntranceCurtain({
   kicker = 'HSG·OJ COMPETITIVE SEASON 2026',
   title = '⚔ ĐẤU TRƯỜNG XẾP HẠNG HSG·OJ',
-  subtitle = '12 Bậc Rank Khốc Liệt · 12 Bộ Chiến Giáp SVG · Đua Top Trực Tuyến',
+  subtitle = '12 Bậc Rank · 18 Danh Hiệu · 12 Banner VIP · 17 Kỳ Thi (×3 / ×4 / ×10)',
   tier = null,
 } = {}) {
   try {
@@ -609,21 +641,26 @@ function playGrandEntranceCurtain({
     const crestTier = tier || COMPETITIVE_TIERS[COMPETITIVE_TIERS.length - 1];
     const el = document.createElement('div');
     el.id = 'grandEntranceCurtain';
-    el.className = 'grand-entrance-curtain';
+    el.className = 'grand-entrance-curtain vip-curtain';
     el.setAttribute('aria-hidden', 'true');
     el.innerHTML = `
       <div class="grand-entrance-beam"></div>
       <div class="grand-entrance-core">
         <div class="grand-entrance-ring"></div>
-        <div class="grand-entrance-crest">${renderRankCrestSvg(crestTier, 102)}</div>
+        <div class="grand-entrance-ring ring-2"></div>
+        <div class="grand-entrance-crest-duo">
+          <span class="ge-brand-crest">${renderBrandEmblemSvg(68)}</span>
+          <span class="ge-rank-crest">${renderRankCrestSvg(crestTier, 102)}</span>
+        </div>
         <div class="grand-entrance-kicker">${escapeHtml(kicker)}</div>
         <div class="grand-entrance-title">${escapeHtml(title)}</div>
         <div class="grand-entrance-sub">${escapeHtml(subtitle)}</div>
       </div>`;
     document.body.appendChild(el);
+    launchArenaParticlesCanvas(el, { count: 66, durationMs: 1350 });
     const cleanup = () => { try { el.remove(); } catch (_) {} };
     el.addEventListener('animationend', (e) => { if (e.target === el) cleanup(); }, { once: true });
-    setTimeout(cleanup, 1250);
+    setTimeout(cleanup, 1450);
   } catch (_) {}
 }
 
@@ -679,12 +716,85 @@ function getAvatarBg(colorStr, seedStr = 'U') {
   return parseAvatarColorMeta(colorStr, seedStr).color;
 }
 
+function getUserContestBonusInfo(uid) {
+  if (!uid) return { contestBonusPoints: 0, realExamAcCount: 0, strictAcCount: 0, timedAcCount: 0, avgSolveSec: 0 };
+  const stats = state.communityStats || getCachedCommunityStats();
+  const info = stats?.userBonusMap?.get(uid);
+  return info || { contestBonusPoints: 0, realExamAcCount: 0, strictAcCount: 0, timedAcCount: 0, avgSolveSec: 0 };
+}
+
+function getProblemCommunityStat(probCode) {
+  const stats = state.communityStats || getCachedCommunityStats();
+  return stats?.problemStats?.get(probCode) || { solvedUsersCount: 0, totalAttempts: 0, acAttempts: 0, acRatePct: 0, avgSolveSec: 0, bestSolveSec: 0 };
+}
+
+async function ensureCommunityStatsLoaded(forceRefresh = false) {
+  try {
+    const res = await fetchCommunitySubmissionsStats(forceRefresh);
+    state.communityStats = res;
+    if (state.route.page === 'problems') renderProblemsTableBody();
+    else if (state.route.page === 'standings') renderStandingsPage(false, false);
+    else if (state.route.page === 'problem' && state.activeProblemRef) {
+      const host = $('probCommunityStrip');
+      if (host) host.innerHTML = buildProblemCommunityStripHtml(state.activeProblemRef.code);
+    }
+    return res;
+  } catch (_) {
+    return state.communityStats;
+  }
+}
+
+function buildProblemCommunityStripHtml(probCode) {
+  const st = getProblemCommunityStat(probCode);
+  const rateCls = st.totalAttempts === 0 ? '' : (st.acRatePct >= 60 ? 'is-high' : (st.acRatePct >= 30 ? 'is-mid' : 'is-low'));
+  return `
+    <span class="tag-chip mono comm-stat-chip" title="Số người đã hoàn thành (AC) bài này">👥 <strong>${st.solvedUsersCount}</strong> người AC</span>
+    <span class="tag-chip mono comm-stat-chip" title="Tổng số lượt nộp bài này">📝 <strong>${st.totalAttempts}</strong> lượt làm</span>
+    <span class="tag-chip mono comm-stat-chip ${rateCls}" title="Tỷ lệ hoàn thành AC">🎯 <strong>${st.totalAttempts > 0 ? st.acRatePct + '%' : '—'}</strong> AC</span>
+    ${st.avgSolveSec > 0 ? `<span class="tag-chip mono comm-stat-chip" title="Thời gian làm trung bình của các lượt AC">⏱ TB ${formatSolveDuration(st.avgSolveSec)}</span>` : ''}`;
+}
+
+function getAllContestsSafe() {
+  if (!state.allContests.length && state.exams.length) {
+    state.allContests = buildAllContestsList(state.exams, state.roadmapProblemsMap);
+  }
+  return state.allContests;
+}
+
+function getActiveContestMultiplierForProblem(probCode) {
+  if (state.realExam.active && state.realExam.allowedProbs.includes(probCode)) {
+    return { mode: 'real', multiplier: 10, contestId: state.realExam.examId || 'REAL_EXAM', label: 'Phòng Thi Thật ×10' };
+  }
+  const ct = state.contestTimer;
+  if (ct && ct.endAt > Date.now()) {
+    const allowed = Array.isArray(ct.allowedProbs) ? ct.allowedProbs : [];
+    if (!allowed.length || allowed.includes(probCode)) {
+      const mult = Number(ct.multiplier) >= 4 ? 4 : 3;
+      const mode = mult >= 4 ? 'strict' : 'timed';
+      return {
+        mode,
+        multiplier: mult,
+        contestId: ct.examId || 'CONTEST',
+        label: mult >= 4 ? 'Thi chặt ×4' : 'Thi thử ×3',
+      };
+    }
+  }
+  return { mode: 'practice', multiplier: 1, contestId: '', label: 'Luyện tập ×1' };
+}
+
 function getMyTotalStats() {
   const pub = state.myPublicProfile;
+  const bonusInfo = getUserContestBonusInfo(state.user?.uid);
+  const bonus = Number(bonusInfo.contestBonusPoints || 0);
   if (pub && typeof pub.totalPoints === 'number') {
+    const basePts = Number(pub.totalPoints || 0);
     return {
-      totalPoints: Number(pub.totalPoints || 0),
+      basePoints: basePts,
+      contestBonusPoints: bonus,
+      totalPoints: Number((basePts + bonus).toFixed(2)),
       solvedCount: Number(pub.solvedCount || 0),
+      realExamAcCount: Number(bonusInfo.realExamAcCount || 0),
+      avgSolveSec: Number(bonusInfo.avgSolveSec || 0),
       avatarColor: pub.avatarColor || '#2563eb',
     };
   }
@@ -692,9 +802,14 @@ function getMyTotalStats() {
   const rmPts = Object.values(state.roadmapProgress?.scores || {}).reduce((s, v) => s + (Number(v) || 0), 0);
   const examAc = Object.values(state.user?.acProblems || {}).filter(Boolean).length;
   const rmAc = Object.values(state.roadmapProgress?.done || {}).filter(Boolean).length;
+  const basePts = Number((examPts + rmPts).toFixed(2));
   return {
-    totalPoints: Number((examPts + rmPts).toFixed(2)),
+    basePoints: basePts,
+    contestBonusPoints: bonus,
+    totalPoints: Number((basePts + bonus).toFixed(2)),
     solvedCount: examAc + rmAc,
+    realExamAcCount: Number(bonusInfo.realExamAcCount || 0),
+    avgSolveSec: Number(bonusInfo.avgSolveSec || 0),
     avatarColor: pub?.avatarColor || '#2563eb',
   };
 }
@@ -791,19 +906,25 @@ function syncCurrentUserPresence(overridePatch = {}) {
   updateUserPresence(state.user, buildRoutePresencePatch(overridePatch));
 }
 
-function openMyArmory() {
+function openMyArmory(initialTab = 'outfits') {
   const stats = getMyTotalStats();
+  const myRankIdx = state.user ? state.leaderboard.findIndex(x => x.uid === state.user.uid) : -1;
   openRankArmoryModal({
     userProfile: state.user,
     myPublicProfile: state.myPublicProfile,
     totalPoints: stats.totalPoints,
     solvedCount: stats.solvedCount,
+    realExamAc: stats.realExamAcCount || 0,
+    rankIndex: myRankIdx,
+    isAdmin: isAdmin(),
+    initialTab,
     onOpenAuth: () => openAuthModal('register'),
-    onEquipOutfit: async (nextOutfitId) => {
+    onEquipCosmetics: async ({ outfitId, titleId, bannerId }) => {
       const uname = state.user?.username || 'thi_sinh';
-      saveLocalOutfit(uname, nextOutfitId);
+      saveLocalOutfit(uname, outfitId);
+      saveLocalCosmetics(uname, { titleId, bannerId });
       const curHex = getAvatarBg(state.myPublicProfile?.avatarColor, uname);
-      const packed = packAvatarColorMeta(curHex, nextOutfitId);
+      const packed = packAvatarColorMeta(curHex, outfitId, titleId, bannerId);
       if (state.user && state.user.uid) {
         try {
           const updated = await updateMyPublicProfileMeta(state.user, { avatarColor: packed });
@@ -811,15 +932,16 @@ function openMyArmory() {
           syncCurrentUserPresence({ avatarColor: packed });
           renderAuthHeader();
           renderOnlinePresenceDock();
-          if (state.route.page === 'standings') renderStandingsPage(false);
+          notifyChatDockAuthChanged();
+          if (state.route.page === 'standings') renderStandingsPage(false, false);
           else if (state.route.page === 'profile') renderProfilePage(state.route.param);
           else if (state.route.page === 'home') renderHomePage();
-          showToast('🎭 Đã trang bị & đồng bộ Trang phục mới lên Bảng xếp hạng!', 'ok', 2200);
+          showToast('👑 Đã trang bị & đồng bộ Danh hiệu · Banner VIP · Chiến giáp lên Chat & BXH!', 'ok', 2400);
         } catch (err) {
-          showToast('🎭 Đã lưu trang phục cục bộ (' + (err?.message || 'offline') + ')', 'info', 2200);
+          showToast('🎭 Đã lưu trang bị cục bộ (' + (err?.message || 'offline') + ')', 'info', 2200);
         }
       } else {
-        showToast('🎭 Đã thử trang phục! Đăng nhập để lưu vĩnh viễn trên Bảng xếp hạng.', 'info', 2400);
+        showToast('🎭 Đã thử trang bị VIP! Đăng nhập để lưu vĩnh viễn trên Chat & BXH.', 'info', 2400);
       }
     },
   });
@@ -1368,16 +1490,38 @@ function saveActiveCodeShortcut() {
 // ============================================================================
 //  REAL EXAM PROCTORED MODE (ANTI-CHEAT LOCK + RTDB LIVE STREAM TO ADMIN)
 // ============================================================================
+function findContestById(examId) {
+  const all = getAllContestsSafe();
+  const found = all.find(x => x.id === examId);
+  if (found) return found;
+  const activeVc = getActiveVirtualContest();
+  if (activeVc && activeVc.id === examId) {
+    return {
+      id: activeVc.id,
+      num: 'Tự ghép',
+      title: activeVc.title,
+      durationMin: activeVc.durationMin || 180,
+      problems: activeVc.problems || [],
+    };
+  }
+  return null;
+}
+
 function openRealExamModal(examId) {
   if (!state.user) {
-    showToast('⚠ Vui lòng đăng nhập tài khoản trước khi vào Phòng Thi Thật!', 'warn', 3000);
+    showToast('⚠ Vui lòng đăng nhập tài khoản trước khi vào Phòng Thi Thật (×10 điểm)!', 'warn', 3000);
     openAuthModal('login');
     return;
   }
-  const ex = state.exams.find(x => x.id === examId);
-  if (!ex) return;
+  const ex = findContestById(examId);
+  if (!ex || !ex.problems?.length) return;
   state.pendingRealExamId = examId;
-  $('realExamTargetName').textContent = `${ex.title} (${ex.problems.map(p => p.code).join(', ')})`;
+  $('realExamTargetName').textContent = `${ex.title} (${ex.problems.map(p => p.displayCode || p.alias || p.code).join(', ')})`;
+  const durSel = $('realExamDurationSel');
+  if (durSel && ex.durationMin) {
+    const optVal = String(ex.durationMin);
+    if (Array.from(durSel.options).some(o => o.value === optVal)) durSel.value = optVal;
+  }
   $('realExamRulesMsg').innerHTML = '';
   $('realExamRulesModal').classList.add('open');
 }
@@ -1393,8 +1537,8 @@ function updateRealExamBannerUI() {
   }
   document.body.classList.add('real-exam-active');
   banner.style.display = 'flex';
-  const ex = state.exams.find(x => x.id === re.examId);
-  $('realExamTitle').textContent = ex ? `Đề ${ex.num}` : re.examId;
+  const ex = findContestById(re.examId);
+  $('realExamTitle').textContent = ex ? (ex.num ? `Đề ${ex.num}` : ex.title) : re.examId;
   const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
   $('realExamTimer').textContent = formatSecHms(remSec);
   const vBadge = $('realExamViolBadge');
@@ -1506,8 +1650,8 @@ async function tryRequestFullscreenSafe(timeoutMs = 350) {
 }
 
 async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
-  const ex = state.exams.find(x => x.id === examId);
-  if (!ex || !state.user) return;
+  const ex = findContestById(examId);
+  if (!ex || !ex.problems?.length || !state.user) return;
   stopContestTimer();
 
   // Trigger fullscreen synchronously inside click gesture, but NEVER hang if browser/iOS/webview ignores it!
@@ -1851,25 +1995,36 @@ function renderAuthHeader() {
     </div>`;
 }
 
-// --------------------- Practice Contest Timer ---------------------
-function startContestTimer(examId, durationMin = 180, customLabel = '') {
+// --------------------- Practice / Timed (×3) / Strict (×4) Contest Timer ---------------------
+function startContestTimer(examId, durationMin = 180, customLabel = '', { mode = 'timed', multiplier = 3, allowedProbs = [] } = {}) {
   if (state.contestTimer?.intervalId) clearInterval(state.contestTimer.intervalId);
   const endAt = Date.now() + Math.max(1, Number(durationMin) || 180) * 60 * 1000;
+  const multTag = multiplier >= 4 ? '🔥 ×4' : '⏱ ×3';
   const prefix = customLabel || examId.replace('_', ' ');
   const tick = () => {
     const rem = Math.max(0, Math.floor((endAt - Date.now()) / 1000));
-    $('contestTimerLabel').textContent = `${prefix} · ${formatSecHms(rem)}`;
-    if (rem === 0) clearInterval(state.contestTimer.intervalId);
+    $('contestTimerLabel').textContent = `${multTag} · ${prefix} · ${formatSecHms(rem)}`;
+    if (rem === 0) {
+      clearInterval(state.contestTimer.intervalId);
+      showToast(`⏰ Đã hết giờ thi ${prefix}! Hệ số điểm thưởng đã kết thúc.`, 'warn', 4000);
+    }
   };
-  state.contestTimer = { examId, endAt, intervalId: setInterval(tick, 1000) };
-  $('contestTimerPill').classList.add('visible');
+  state.contestTimer = { examId, mode, multiplier, allowedProbs, label: prefix, endAt, intervalId: setInterval(tick, 1000) };
+  const pill = $('contestTimerPill');
+  if (pill) {
+    pill.classList.add('visible');
+    pill.classList.toggle('is-strict', multiplier >= 4);
+  }
   tick();
 }
 
 function stopContestTimer() {
   if (state.contestTimer?.intervalId) clearInterval(state.contestTimer.intervalId);
   state.contestTimer = null;
-  $('contestTimerPill').classList.remove('visible');
+  const pill = $('contestTimerPill');
+  if (pill) {
+    pill.classList.remove('visible', 'is-strict');
+  }
 }
 
 // --------------------- Routing ---------------------
@@ -1930,6 +2085,7 @@ function renderCurrentPage() {
     state.behaviorTracker = null;
     state.cmEditor = null;
     if (state.ideFullscreen) setIdeFullscreen(false);
+    if (state.zenMode) { state.zenMode = false; document.body.classList.remove('zen-mode'); }
   }
   if (page !== 'proctor') {
     state.proctorCm = null;
@@ -1952,6 +2108,7 @@ function renderCurrentPage() {
   else if (page === 'problem') renderProblemDetailPage(param || 'CHIA3');
   else if (page === 'submissions') renderSubmissionsPage();
   else if (page === 'standings') renderStandingsPage(true, true);
+  else if (page === 'guide') renderGuidePage($('appRoot'), getSharedUiCtx());
   else if (page === 'profile') renderProfilePage(param);
   else if (page === 'admin') renderAdminPage(param);
   else if (page === 'proctor') renderProctorPage();
@@ -1980,6 +2137,18 @@ function getSharedUiCtx() {
     showToast,
     navigate,
     getProblemCatalog: getProblemCatalogSafe,
+    getAllContests: getAllContestsSafe,
+    openOnboardingTour: (force = true) => openOnboardingTourModal({
+      force,
+      isLoggedIn: Boolean(state.user),
+      totalProblems: getProblemCatalogSafe().allProblems.length,
+      totalContests: getAllContestsSafe().length,
+      onNavigate: (h) => navigate(h),
+      onOpenAuth: (m) => openAuthModal(m || 'register'),
+      onOpenArmory: (t) => openMyArmory(t),
+    }),
+    openHandbook: (tab = 'cheatsheet') => openHsgHandbookModal(getSharedUiCtx(), tab),
+    openArmory: (tab = 'outfits') => openMyArmory(tab),
     isProblemSolved: isUserProblemAC,
     isBookmarked,
     toggleBookmark,
@@ -2073,12 +2242,18 @@ function renderHomePage() {
   }).join('');
 
   const onlineMap = getOnlineByUidMap();
-  const top5 = state.leaderboard.slice(0, 5);
+  const top5 = [...state.leaderboard]
+    .map(u => {
+      const b = getUserContestBonusInfo(u.uid);
+      return { ...u, _effPts: Number((Number(u.totalPoints || 0) + Number(b.contestBonusPoints || 0)).toFixed(2)), _bonus: Number(b.contestBonusPoints || 0) };
+    })
+    .sort((a, b) => b._effPts - a._effPts)
+    .slice(0, 5);
   const top5Html = top5.length
     ? `<div class="table-scroll-wrap"><table class="oj-table">
         <thead><tr><th>#</th><th>Thí sinh</th><th class="tc">AC</th><th class="tc">Điểm tích lũy</th></tr></thead>
         <tbody>${top5.map((u, i) => {
-          const tier = getCompetitiveTier(u.totalPoints, u.solvedCount);
+          const tier = getCompetitiveTier(u._effPts, u.solvedCount);
           const live = onlineMap.get(u.uid);
           return `
           <tr>
@@ -2097,6 +2272,7 @@ function renderHomePage() {
                 <span>
                   <span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;">
                     <strong>${escapeHtml(u.displayName || u.username)}</strong>
+                    ${renderVipTitlePillHtml(u, tier, { compact: true })}
                     ${renderRankTitleBadgeHtml(tier, 0, { compact: true })}
                   </span>
                   <div style="font-size:11px;color:var(--text-muted);">
@@ -2106,7 +2282,7 @@ function renderHomePage() {
               </a>
             </td>
             <td class="tc mono">${u.solvedCount || 0}</td>
-            <td class="tc mono" style="font-weight:800;color:var(--primary);">${Number(u.totalPoints || 0).toFixed(1)}</td>
+            <td class="tc mono" style="font-weight:800;color:var(--primary);">${u._effPts.toFixed(1)}${u._bonus > 0 ? `<div style="font-size:10px;color:#ea580c;">+${u._bonus.toFixed(0)} Thi</div>` : ''}</td>
           </tr>`;
         }).join('')}
         </tbody>
@@ -2181,20 +2357,26 @@ function renderHomePage() {
     <div class="container page-fade-in">
       <div class="hero">
         <div>
-          <div class="hero-kicker-row">
-            <span class="hero-kicker-pill">🇻🇳 Phủ kín ${catalog.provincesCoveredCount || 63}/63 Tỉnh/TP Việt Nam</span>
-            <span class="hero-kicker-pill">🧭 Trọn bộ ${rm.readyLessons}/${rm.totalLessons} Chuyên đề · 12/12 Chương</span>
-            <span class="hero-kicker-pill">⚡ ${((rm.total + totalProbs) * 20).toLocaleString('vi-VN')} GCC Tests</span>
+          <div class="hero-brand-head">
+            <div class="hero-brand-crest">${renderBrandEmblemSvg(64)}</div>
+            <div>
+              <div class="hero-kicker-row">
+                <span class="hero-kicker-pill">🇻🇳 Phủ kín ${catalog.provincesCoveredCount || 63}/63 Tỉnh/TP Việt Nam</span>
+                <span class="hero-kicker-pill">⚔ ${getAllContestsSafe().length} Kỳ Thi (×3 · ×4 · ×10 Điểm)</span>
+                <span class="hero-kicker-pill">⚡ ${((rm.total + totalProbs) * 20).toLocaleString('vi-VN')} GCC Tests</span>
+              </div>
+              <h1>Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT</h1>
+            </div>
           </div>
-          <h1>Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT</h1>
-          <p><strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19/19 nhánh</strong>, <strong>trọn bộ 12 Chương / ${rm.totalLessons} Chuyên đề</strong> từ Nhập môn tới Đỉnh cao VOI, <strong>${catalog.provincialCount || 320} bài trích đề HSG chính thức đủ 63/63 Tỉnh/TP</strong> + <strong>5 Đề chuẩn cấp Tỉnh</strong>.</p>
+          <p><strong>${(rm.total + totalProbs).toLocaleString('vi-VN')} bài tập C++17 (20 test/bài)</strong> gồm <strong>Bản đồ Cây Kỹ Năng 19/19 nhánh</strong>, <strong>12 Chương / ${rm.totalLessons} Chuyên đề</strong>, <strong>${catalog.provincialCount || 432} bài trích đề HSG chính thức đủ 63/63 Tỉnh/TP</strong> + <strong>${getAllContestsSafe().length} Kỳ thi bấm giờ &amp; Phòng Thi Thật ×10 điểm</strong>!</p>
           <div class="hero-actions">
-            <a href="#/problems/provinces" class="btn hero-btn-prov">🏛 Đề HSG 63 Tỉnh/TP (${catalog.provincialCount || 320})</a>
-            <a href="#/map" class="btn" style="background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;border-color:transparent;">🗺 Bản đồ Cây Kỹ Năng (19)</a>
+            <a href="#/contests" class="btn hero-btn-contest">⚔ ${getAllContestsSafe().length} Kỳ Thi (×3 / ×4 / ×10)</a>
+            <a href="#/problems/provinces" class="btn hero-btn-prov">🏛 Đề HSG 63 Tỉnh/TP (${catalog.provincialCount || 432})</a>
             <a href="#/problems" class="btn" style="background:#10b981;color:#fff;border-color:#10b981;">🔎 Kho bài &amp; Lọc (${catalog.allProblems.length.toLocaleString('vi-VN')})</a>
-            <button type="button" id="heroBtnHandbook" class="btn" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">📖 Sổ tay C++17</button>
-            <a href="#/contests" class="btn" style="background:#fff;color:#1d4ed8;border-color:#fff;">🛡 5 Đề thi &amp; Tự ghép đề</a>
-            <button type="button" id="heroBtnRandomProb" class="btn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">🎲 Bốc bài ngẫu nhiên</button>
+            <a href="#/guide" class="btn" style="background:rgba(255,255,255,0.22);color:#fff;border-color:rgba(255,255,255,0.45);">📖 Hướng dẫn chi tiết</a>
+            <button type="button" id="heroBtnTour" class="btn" style="background:rgba(250,204,21,0.22);color:#fef08a;border-color:rgba(250,204,21,0.5);">🎬 Tour mới vô</button>
+            <button type="button" id="heroBtnHandbook" class="btn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">📘 Sổ tay C++17</button>
+            <button type="button" id="heroBtnRandomProb" class="btn" style="background:rgba(255,255,255,0.14);color:#fff;border-color:rgba(255,255,255,0.32);">🎲 Bốc bài</button>
             ${isAdmin() ? `<a href="#/proctor" class="btn" style="background:#dc2626;color:#fff;border-color:#dc2626;">👁 Phòng Giám Sát</a>` : ''}
             ${!state.user ? `<button id="heroLoginBtn" class="btn" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">Đăng nhập / Đăng ký</button>` : ''}
           </div>
@@ -2303,9 +2485,9 @@ function renderHomePage() {
 
       <div class="stat-grid">
         <div class="stat-card">
-          <div class="stat-label">Bộ đề chuẩn</div>
-          <div class="stat-value">05 Đề</div>
-          <div class="stat-sub">Mỗi đề 3 bài · 180 phút · 20đ</div>
+          <div class="stat-label">Kỳ thi tuyển chọn</div>
+          <div class="stat-value">${getAllContestsSafe().length} Kỳ thi</div>
+          <div class="stat-sub">5 Đề chuẩn + 12 Đề mở rộng · ×3/×4/×10đ</div>
         </div>
         <div class="stat-card">
           <div class="stat-label">Chấm mặc định</div>
@@ -2325,13 +2507,13 @@ function renderHomePage() {
       </div>
 
       <div class="home-grid">
-        <div class="card">
-          <div class="card-hdr">
-            <h2 class="card-title">Bộ 5 Đề Thi Nhập Môn HSG THPT</h2>
-            <a href="#/contests" class="btn btn-sm btn-soft">Xem tất cả kỳ thi →</a>
+          <div class="card">
+            <div class="card-hdr">
+              <h2 class="card-title">Bộ Đề Thi HSG (${getAllContestsSafe().length} Kỳ Thi · Nhân ×3/×4/×10 Điểm)</h2>
+              <a href="#/contests" class="btn btn-sm btn-primary">Mở toàn bộ ${getAllContestsSafe().length} kỳ thi →</a>
+            </div>
+            ${contestCards}
           </div>
-          ${contestCards}
-        </div>
 
         <div>
           <div class="card">
@@ -2354,12 +2536,15 @@ function renderHomePage() {
           </div>
         </div>
       </div>
+
+      ${renderPartnerEcosystemStripHtml()}
     </div>`;
 
   renderMath(root);
   mountExamCountdown($('homeCountdownHost'), getSharedUiCtx());
   const heroBtn = $('heroLoginBtn');
   if (heroBtn) heroBtn.addEventListener('click', () => openAuthModal('register'));
+  $('heroBtnTour')?.addEventListener('click', () => getSharedUiCtx().openOnboardingTour(true));
   $('heroBtnRandomProb')?.addEventListener('click', () => getSharedUiCtx().pickRandomUnsolvedProblem());
   $('heroBtnHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'cheatsheet'));
   $('homeOpenHandbook')?.addEventListener('click', () => openHsgHandbookModal(getSharedUiCtx(), 'cheatsheet'));
@@ -2902,6 +3087,20 @@ function getFilteredUnifiedProblems() {
     out.sort((a, b) => (b.rating - a.rating) || a.code.localeCompare(b.code));
   } else if (f.probSort === 'name_asc') {
     out.sort((a, b) => a.name.localeCompare(b.name, 'vi'));
+  } else if (f.probSort === 'solved_desc') {
+    out.sort((a, b) => {
+      const sa = getProblemCommunityStat(a.code);
+      const sb = getProblemCommunityStat(b.code);
+      return (sb.solvedUsersCount - sa.solvedUsersCount) || (sb.totalAttempts - sa.totalAttempts) || (a.rating - b.rating);
+    });
+  } else if (f.probSort === 'acrate_asc') {
+    out.sort((a, b) => {
+      const sa = getProblemCommunityStat(a.code);
+      const sb = getProblemCommunityStat(b.code);
+      const ra = sa.totalAttempts > 0 ? sa.acRatePct : 999;
+      const rb = sb.totalAttempts > 0 ? sb.acRatePct : 999;
+      return (ra - rb) || (sb.totalAttempts - sa.totalAttempts);
+    });
   }
   return out;
 }
@@ -3027,6 +3226,8 @@ function renderProblemsTableBody() {
     const tagChips = (p.tags || []).slice(0, 3).map(tg =>
       `<button type="button" class="tag-chip tag-chip-btn ${String(f.probTag || '').toLowerCase() === tg.toLowerCase() ? 'active' : ''}" data-pick-raw-tag="${escapeHtml(tg)}" title="Lọc theo nhãn: ${escapeHtml(tg)}">${escapeHtml(tg)}</button>`
     ).join('');
+    const cStat = getProblemCommunityStat(p.code);
+    const rateClr = cStat.totalAttempts === 0 ? 'var(--text-muted)' : (cStat.acRatePct >= 60 ? 'var(--success)' : (cStat.acRatePct >= 30 ? 'var(--warn)' : 'var(--danger)'));
 
     return `
       <tr class="${ac ? 'roadmap-row-done' : ''}">
@@ -3046,7 +3247,16 @@ function renderProblemsTableBody() {
             ${tagChips}
           </div>
         </td>
-        <td class="tc mono" style="font-size:12px;">${escapeHtml(p.sourceLabel)}</td>
+        <td class="tc">
+          <div class="prob-comm-cell" title="${cStat.solvedUsersCount} người hoàn thành · ${cStat.totalAttempts} lượt nộp · Tỷ lệ AC ${cStat.acRatePct}%${cStat.avgSolveSec ? ` · TB ${formatSolveDuration(cStat.avgSolveSec)}` : ''}">
+            <div class="prob-comm-top mono">
+              <span>👥 <strong>${cStat.solvedUsersCount}</strong></span>
+              <span style="color:${rateClr};font-weight:800;">${cStat.totalAttempts > 0 ? `${cStat.acRatePct}%` : '—'}</span>
+            </div>
+            <div class="prob-comm-bar"><span style="width:${cStat.totalAttempts > 0 ? cStat.acRatePct : 0}%;background:${rateClr};"></span></div>
+            <div class="prob-comm-sub mono">${cStat.totalAttempts} lượt${cStat.avgSolveSec ? ` · ⏱${formatSolveDuration(cStat.avgSolveSec)}` : ''}</div>
+          </div>
+        </td>
         <td class="tc">
           <span class="rate-pill ${p.tierClass}" style="font-size:11px;">
             <span class="elo">${p.rating}</span>
@@ -3090,6 +3300,10 @@ function renderProblemsTableBody() {
                 <div class="mprob-meta-left">
                   ${primaryTopic ? `<button type="button" class="topic-mini-badge" style="--tp-c:${primaryTopic.color};" data-quick-topic="${primaryTopic.id}">${primaryTopic.icon} ${escapeHtml(primaryTopic.shortName)}</button>` : ''}
                   <span class="tag-chip mono">${escapeHtml(p.pointsLabel)}</span>
+                  ${(() => {
+                    const cs = getProblemCommunityStat(p.code);
+                    return `<span class="tag-chip mono" style="font-size:10.5px;">👥 ${cs.solvedUsersCount} AC · ${cs.totalAttempts > 0 ? cs.acRatePct + '%' : '0 lượt'}</span>`;
+                  })()}
                 </div>
                 <div class="mprob-actions">
                   <button type="button" class="btn-bm-star ${bm ? 'active' : ''}" data-toggle-bm="${p.code}" aria-label="Lưu bài">${bm ? '⭐' : '☆'}</button>
@@ -3626,6 +3840,8 @@ function renderProblemsPage(paramRaw = '') {
         </select>
         <select id="fSort" class="select" aria-label="Sắp xếp kết quả">
           <option value="default" ${f.probSort === 'default' ? 'selected' : ''}>Sắp xếp: Mặc định</option>
+          <option value="solved_desc" ${f.probSort === 'solved_desc' ? 'selected' : ''}>👥 Nhiều người AC nhất</option>
+          <option value="acrate_asc" ${f.probSort === 'acrate_asc' ? 'selected' : ''}>🔥 Tỷ lệ AC thấp (Thử thách)</option>
           <option value="rating_asc" ${f.probSort === 'rating_asc' ? 'selected' : ''}>Rate: Dễ → Khó</option>
           <option value="rating_desc" ${f.probSort === 'rating_desc' ? 'selected' : ''}>Rate: Khó → Dễ</option>
           <option value="name_asc" ${f.probSort === 'name_asc' ? 'selected' : ''}>Tên bài A → Z</option>
@@ -3667,7 +3883,7 @@ function renderProblemsPage(paramRaw = '') {
             <th class="tc" style="width:78px;">Trạng thái</th>
             <th style="width:120px;">Mã bài</th>
             <th>Tên bài · Dạng thuật toán &amp; Nguồn đề</th>
-            <th class="tc" style="width:105px;">Nguồn bài</th>
+            <th class="tc" style="width:128px;">Cộng đồng (AC · Lượt)</th>
             <th class="tc" style="width:125px;">Mức Rate</th>
             <th class="tc" style="width:68px;">Điểm</th>
             <th class="tc" style="width:122px;">Thao tác</th>
@@ -3756,48 +3972,118 @@ function renderProblemsPage(paramRaw = '') {
 }
 
 // ============================================================================
-//  PAGE 3: CONTESTS (PRACTICE TIMER + REAL PROCTORED EXAM MODE)
+//  PAGE 3: 17 CURATED CONTESTS + TIMED (×3) / STRICT (×4) / REAL EXAM (×10)
 // ============================================================================
 function renderContestsPage() {
-  const cards = state.exams.map(ex => {
+  const allContests = getAllContestsSafe();
+  const catFilter = state.contestFilter || 'ALL';
+  const filteredContests = allContests.filter(ex => catFilter === 'ALL' || ex.category === catFilter);
+
+  const countByCat = (c) => c === 'ALL' ? allContests.length : allContests.filter(x => x.category === c).length;
+  const catTabs = [
+    { id: 'ALL', label: `⚔ Tất cả (${countByCat('ALL')})` },
+    { id: 'official', label: `🏆 5 Đề Chuẩn Tỉnh (${countByCat('official')})` },
+    { id: 'school', label: `🌱 Khởi động Trường (${countByCat('school')})` },
+    { id: 'topic', label: `🧩 Chuyên đề (${countByCat('topic')})` },
+    { id: 'provincial', label: `🏛 Đề 3 Miền (${countByCat('provincial')})` },
+    { id: 'voi', label: `🐉 Đội tuyển & VOI (${countByCat('voi')})` },
+  ];
+
+  const multiplierHeroHtml = `
+    <div class="contest-mult-hero">
+      <div class="cmh-head">
+        <div style="display:flex;align-items:center;gap:12px;">
+          ${renderBrandEmblemSvg(46)}
+          <div>
+            <div class="cmh-kicker">ĐẤU TRƯỜNG ${allContests.length} KỲ THI HSG THPT · CƠ CHẾ NHÂN ĐIỂM XẾP HẠNG</div>
+            <h1 class="cmh-title">Phòng Thi Thử &amp; Phòng Thi Thật HSG·OJ</h1>
+          </div>
+        </div>
+        <a href="#/guide" class="btn btn-sm" style="background:rgba(255,255,255,0.16);color:#fff;border-color:rgba(255,255,255,0.34);">📖 Luật tính điểm ×3/×4/×10</a>
+      </div>
+      <div class="cmh-modes-grid">
+        <div class="cmh-mode-card m1">
+          <span class="cmh-mult">×1</span>
+          <div><strong>📘 Luyện tập tự do</strong><div class="cmh-desc">Mở bài làm bình thường, xem gợi ý tự do.</div></div>
+        </div>
+        <div class="cmh-mode-card m3">
+          <span class="cmh-mult">×3</span>
+          <div><strong>⏱ Thi thử bấm giờ</strong><div class="cmh-desc">Đếm ngược chuẩn thời gian · <strong>Nhân ×3 điểm BXH!</strong></div></div>
+        </div>
+        <div class="cmh-mode-card m4">
+          <span class="cmh-mult">×4</span>
+          <div><strong>🔥 Thi chặt nghiêm ngặt</strong><div class="cmh-desc">Khóa Đáp án, Gợi ý &amp; Snippets · <strong>Nhân ×4 điểm!</strong></div></div>
+        </div>
+        <div class="cmh-mode-card m10">
+          <span class="cmh-mult">×10</span>
+          <div><strong>🛡 Phòng Thi Thật</strong><div class="cmh-desc">Toàn màn hình + Chống gian lận · <strong>NHÂN ×10 ĐIỂM BXH!</strong></div></div>
+        </div>
+      </div>
+    </div>`;
+
+  const filterBarHtml = `
+    <div class="contest-cat-bar">
+      ${catTabs.map(t => `<button type="button" class="contest-cat-pill ${catFilter === t.id ? 'active' : ''}" data-contest-cat="${t.id}">${t.label}</button>`).join('')}
+    </div>`;
+
+  const cards = filteredContests.map(ex => {
     let earned = 0;
+    let acCnt = 0;
+    const maxExamPts = ex.totalPoints || 20;
     const rows = ex.problems.map((p, idx) => {
-      const sc = getUserProblemScore(p.code);
       const ac = isUserProblemAC(p.code);
-      if (sc) earned += sc;
+      const rawSc = p.isRoadmap ? getRoadmapItemScore(p.code) : getUserProblemScore(p.code);
+      const scaledSc = p.isRoadmap
+        ? (rawSc !== null ? Number(((rawSc / Math.max(1, p.roadmapMaxPts || 100)) * (p.examPts || 7)).toFixed(2)) : null)
+        : rawSc;
+      if (scaledSc) earned += scaledSc;
+      if (ac) acCnt++;
+      const cStat = getProblemCommunityStat(p.code);
       return `
         <tr>
           <td class="tc mono"><strong>Bài ${idx + 1}</strong></td>
-          <td class="mono"><a href="#/problem/${p.code}" style="font-weight:700;">${p.code}</a></td>
-          <td><a href="#/problem/${p.code}" style="color:var(--text-strong);font-weight:600;">${escapeHtml(p.name)}</a></td>
+          <td class="mono"><a href="#/problem/${p.code}" class="prob-alias-pill" style="text-decoration:none;font-weight:700;">${escapeHtml(p.displayCode || p.code)}</a></td>
+          <td>
+            <a href="#/problem/${p.code}" style="color:var(--text-strong);font-weight:600;">${escapeHtml(p.name)}</a>
+            ${p.sourceExam ? `<div style="font-size:11px;color:var(--text-muted);margin-top:2px;">📜 ${escapeHtml(p.sourceExam)}</div>` : ''}
+          </td>
           <td>${cleanBackticks(p.coreTopic)}</td>
+          <td class="tc mono" style="font-size:11.5px;color:var(--text-muted);" title="${cStat.solvedUsersCount} người AC · ${cStat.totalAttempts} lượt nộp">👥 ${cStat.solvedUsersCount}${cStat.totalAttempts > 0 ? ` (${cStat.acRatePct}%)` : ''}</td>
           <td class="tc mono">${p.points}đ</td>
-          <td class="tc">${ac ? '<span class="badge badge-AC">✓ AC</span>' : (sc !== null ? `<span class="badge badge-PARTIAL mono">${sc.toFixed(2)}đ</span>` : '—')}</td>
+          <td class="tc">${ac ? '<span class="badge badge-AC">✓ AC</span>' : (scaledSc !== null && scaledSc > 0 ? `<span class="badge badge-PARTIAL mono">${scaledSc.toFixed(2)}đ</span>` : '—')}</td>
         </tr>`;
     }).join('');
 
-    const pdfExamBtn = `<button type="button" class="btn btn-sm btn-soft" data-export-exam-pdf="${ex.id}" title="Xem trước và xuất trọn bộ Đề ${ex.num} (3 bài) ra file PDF chuẩn A4">📄 Xuất PDF</button>`;
-    const shareExamBtn = `<button type="button" class="btn btn-sm" data-share-exam="${ex.id}" title="Chia sẻ link, mã QR &amp; tin nhắn gửi lớp cho Đề ${ex.num}">🔗 Chia sẻ</button>`;
+    const pdfExamBtn = ex.isOfficial5
+      ? `<button type="button" class="btn btn-sm btn-soft" data-export-exam-pdf="${ex.id}" title="Xuất trọn bộ Đề ${ex.num} ra PDF">📄 PDF</button>`
+      : `<button type="button" class="btn btn-sm btn-soft" data-export-curated-pdf="${ex.id}" title="Tổng hợp và xuất PDF Đề ${ex.num}">📄 PDF</button>`;
+    const shareExamBtn = `<button type="button" class="btn btn-sm" data-share-exam="${ex.id}" title="Chia sẻ link &amp; mã QR cho Đề ${ex.num}">🔗</button>`;
 
     return `
-      <div class="card">
-        <div class="card-hdr">
+      <div class="card contest-card-vip ${ex.category === 'voi' ? 'is-voi' : ''}">
+        <div class="card-hdr" style="gap:10px;">
           <div>
+            <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:4px;">
+              <span class="badge ${ex.diffCls || 'badge-med'}">${escapeHtml(ex.diffBadge || `Đề ${ex.num}`)}</span>
+              <span class="tag-chip mono">⏱ ${ex.durationMin || 180} phút</span>
+              <span class="tag-chip mono">${ex.problems.length} bài · ${ex.problems.length * 20} tests</span>
+              <span class="badge ${acCnt === ex.problems.length ? 'badge-AC' : 'badge-med'} mono">${earned.toFixed(1)} / ${maxExamPts.toFixed(0)}đ (${acCnt}/${ex.problems.length} AC)</span>
+            </div>
             <h2 class="card-title">${escapeHtml(ex.title)}</h2>
-            <div style="font-size:12.8px;color:var(--text-muted);margin-top:3px;">${cleanBackticks(ex.theme)} · 180 phút · 60 bộ test · Thang điểm 20,0</div>
+            <div style="font-size:12.5px;color:var(--text-muted);margin-top:3px;">${cleanBackticks(ex.theme)}</div>
           </div>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <span class="badge badge-med mono">Điểm của bạn: ${earned.toFixed(2)} / 20.00</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
             ${shareExamBtn}
             ${pdfExamBtn}
-            <button class="btn btn-primary btn-sm" data-start-contest="${ex.id}">⏱ Luyện bấm giờ</button>
-            <button class="btn btn-danger btn-sm" data-start-real-exam="${ex.id}">🛡 Thi thật (Chống gian lận)</button>
+            <button class="btn btn-sm btn-contest-x3" data-start-contest="${ex.id}" data-cm-mult="3" title="Bấm giờ chuẩn đề thi · Nhân ×3 điểm xếp hạng">⏱ Thi thử ×3</button>
+            <button class="btn btn-sm btn-contest-x4" data-start-contest="${ex.id}" data-cm-mult="4" title="Chế độ thi chặt: khóa đáp án &amp; gợi ý trong giờ thi · Nhân ×4 điểm xếp hạng">🔥 Thi chặt ×4</button>
+            <button class="btn btn-danger btn-sm btn-contest-x10" data-start-real-exam="${ex.id}" title="Phòng Thi Thật khóa toàn màn hình + Chống gian lận · NHÂN ×10 ĐIỂM XẾP HẠNG!">🛡 Thi thật ×10</button>
           </div>
         </div>
-        <p style="margin:0 0 12px 0;font-size:13.5px;">${cleanBackticks(ex.roadmapIntro)}</p>
+        <p style="margin:0 0 12px 0;font-size:13.3px;">${cleanBackticks(ex.roadmapIntro)}</p>
         <div class="table-scroll-wrap">
           <table class="oj-table">
-            <thead><tr><th class="tc" style="width:70px;">STT</th><th style="width:120px;">Mã bài</th><th>Tên bài</th><th>Kiến thức trọng tâm</th><th class="tc" style="width:70px;">Điểm</th><th class="tc" style="width:90px;">Kết quả</th></tr></thead>
+            <thead><tr><th class="tc" style="width:64px;">STT</th><th style="width:128px;">Mã bài</th><th>Tên bài</th><th>Kiến thức trọng tâm</th><th class="tc" style="width:94px;">Cộng đồng</th><th class="tc" style="width:64px;">Điểm</th><th class="tc" style="width:86px;">Kết quả</th></tr></thead>
             <tbody>${rows}</tbody>
           </table>
         </div>
@@ -3806,8 +4092,15 @@ function renderContestsPage() {
 
   const root = $('appRoot');
   const uiCtx = getSharedUiCtx();
-  root.innerHTML = `<div class="container">${renderVirtualContestCardHtml(uiCtx)}${cards}</div>`;
+  root.innerHTML = `<div class="container">${multiplierHeroHtml}${renderVirtualContestCardHtml(uiCtx)}${filterBarHtml}${cards}</div>`;
   renderMath(root);
+
+  root.querySelectorAll('[data-contest-cat]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      state.contestFilter = btn.dataset.contestCat;
+      renderContestsPage();
+    });
+  });
 
   $('btnGenerateVirtualContest')?.addEventListener('click', () => {
     const topicId = $('vcTopicSel')?.value || 'ALL';
@@ -3822,8 +4115,12 @@ function renderContestsPage() {
     const topicObj = SKILL_TOPICS_MAP.get(topicId);
     const title = topicObj ? `Đề ${topicObj.shortName} (${picked.length} bài)` : `Đề tự ghép HSG (${picked.length} bài)`;
     const vc = createVirtualContest({ title, problems: picked, durationMin: dur });
-    startContestTimer(vc.id, dur, 'Đề tự ghép');
-    showToast(`🚀 Đã tạo ${title} · ${dur} phút!`, 'ok', 2200);
+    startContestTimer(vc.id, dur, 'Đề tự ghép', {
+      mode: 'timed',
+      multiplier: 3,
+      allowedProbs: picked.map(x => x.code),
+    });
+    showToast(`🚀 Đã tạo ${title} · ${dur} phút (Hệ số ×3 điểm xếp hạng)!`, 'ok', 2600);
     navigate(`#/problem/${picked[0].code}`);
   });
 
@@ -3878,9 +4175,35 @@ function renderContestsPage() {
     });
   });
 
+  root.querySelectorAll('[data-export-curated-pdf]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const ex = findContestById(btn.dataset.exportCuratedPdf);
+      if (!ex) return;
+      showToast(`⏳ Đang tổng hợp ${ex.problems.length} bài của Đề ${ex.num} để xuất PDF...`, 'info', 2000);
+      const fullProbs = [];
+      for (const p of ex.problems) {
+        const rmInfo = await ensureRoadmapProblemLoaded(p.code).catch(() => null);
+        if (rmInfo?.prob) fullProbs.push({ ...rmInfo.prob, points: p.points });
+      }
+      if (!fullProbs.length) {
+        showToast('⚠ Không tải được nội dung đề để xuất PDF!', 'warn', 2400);
+        return;
+      }
+      openProblemPdfModal({
+        mode: 'exam',
+        examTitle: ex.title,
+        examSubtitle: ex.theme,
+        examDuration: ex.duration || `${ex.durationMin || 180} phút`,
+        examProblems: fullProbs,
+        fileBaseName: `HSGOJ_${ex.id}`,
+        onToast: (m, k, ms) => showToast(m, k, ms),
+      });
+    });
+  });
+
   root.querySelectorAll('[data-share-exam]').forEach(btn => {
     btn.addEventListener('click', () => {
-      const ex = state.exams.find(x => x.id === btn.dataset.shareExam);
+      const ex = findContestById(btn.dataset.shareExam);
       if (ex) openShareExamModal({ exam: ex, onToast: (m, k, ms) => showToast(m, k, ms) });
     });
   });
@@ -3888,9 +4211,22 @@ function renderContestsPage() {
   root.querySelectorAll('[data-start-contest]').forEach(btn => {
     btn.addEventListener('click', () => {
       const exId = btn.dataset.startContest;
-      const ex = state.exams.find(x => x.id === exId);
-      startContestTimer(exId, 180);
-      if (ex && ex.problems[0]) navigate(`#/problem/${ex.problems[0].code}`);
+      const mult = Number(btn.dataset.cmMult) === 4 ? 4 : 3;
+      const ex = findContestById(exId);
+      if (!ex || !ex.problems?.length) return;
+      startContestTimer(exId, ex.durationMin || 180, `Đề ${ex.num}`, {
+        mode: mult >= 4 ? 'strict' : 'timed',
+        multiplier: mult,
+        allowedProbs: ex.problems.map(p => p.code),
+      });
+      showToast(
+        mult >= 4
+          ? `🔥 Bắt đầu THI CHẶT (×4 ĐIỂM) — Đề ${ex.num} (${ex.durationMin || 180} phút)! Đáp án & Gợi ý tạm khóa.`
+          : `⏱ Bắt đầu THI THỬ BẤM GIỜ (×3 ĐIỂM) — Đề ${ex.num} (${ex.durationMin || 180} phút)!`,
+        'ok',
+        3000
+      );
+      navigate(`#/problem/${ex.problems[0].code}`);
     });
   });
   root.querySelectorAll('[data-start-real-exam]').forEach(btn => {
@@ -3934,14 +4270,26 @@ async function renderProblemDetailPage(probCodeRaw) {
   const idx = info.idx;
   const testCount = prob.testCount || 20;
   const diffKey = prob.diffClass === 'diff-easy' ? 'easy' : (prob.diffClass === 'diff-med' ? 'med' : 'hard');
-  const inRealExam = state.realExam.active && !isRoadmap;
+  const activeContestMeta = getActiveContestMultiplierForProblem(prob.code);
+  const inRealExam = state.realExam.active && state.realExam.allowedProbs.includes(prob.code);
+  const inStrictContest = !inRealExam && activeContestMeta.mode === 'strict';
+  const lockStudyHelpers = inRealExam || inStrictContest;
   const unlocked = isRoadmap ? true : isEditorialUnlockedForUser(prob.code);
   const activeVc = !inRealExam ? getActiveVirtualContest() : null;
   const inActiveVc = Boolean(activeVc && activeVc.problems.some(x => x.code === prob.code));
+  const activeContestObj = (inRealExam || (state.contestTimer && state.contestTimer.endAt > Date.now()))
+    ? findContestById(inRealExam ? state.realExam.examId : state.contestTimer?.examId)
+    : null;
+  const inCuratedContest = Boolean(activeContestObj && activeContestObj.problems?.some(x => x.code === prob.code));
   const snapCount = getCodeSnapshots(prob.code).length;
   const customTplActive = hasCustomTemplate();
 
-  const switcher = inActiveVc
+  const switcher = inCuratedContest
+    ? activeContestObj.problems.map((p, i) => `
+        <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}" title="${escapeHtml(p.name)}">
+          Bài ${i + 1}: ${escapeHtml(p.displayCode || p.alias || p.code)} ${isUserProblemAC(p.code) ? '✓' : ''}
+        </a>`).join('')
+    : inActiveVc
     ? activeVc.problems.map((p, i) => `
         <a class="btn btn-sm ${p.code === prob.code ? 'btn-primary' : ''}" href="#/problem/${p.code}" title="${escapeHtml(p.name)}">
           🎯 B${i + 1}: ${escapeHtml(getProbDisplayCode(p))} ${isUserProblemAC(p.code) ? '✓' : ''}
@@ -3999,12 +4347,17 @@ async function renderProblemDetailPage(probCodeRaw) {
           <div class="prob-switcher">${switcher}</div>
         </div>
         <div class="prob-nav-right">
+          ${activeContestMeta.multiplier > 1 ? `<span class="cm-mult-pill cm-live-mult ${CONTEST_MODES[activeContestMeta.mode]?.badgeCls || 'cm-badge-x3'}" title="Điểm bài này đang được nhân hệ số xếp hạng!">${CONTEST_MODES[activeContestMeta.mode]?.icon || '⚡'} ${activeContestMeta.label}</span>` : ''}
+          <div class="stopwatch-pill" title="Tự động đo Thời gian làm bài (lưu kèm vào lịch sử Bài nộp)">
+            <span style="font-size:11px;opacity:0.75;">⏱</span>
+            <span id="swTimeLbl" class="mono">00:00</span>
+            ${inRealExam ? '' : `
+              <button type="button" id="btnSwToggle" class="sw-btn" title="Tạm dừng / Tiếp tục">⏸</button>
+              <button type="button" id="btnSwReset" class="sw-btn" title="Đặt lại đồng hồ">↺</button>
+            `}
+          </div>
           ${inRealExam ? '' : `
-            <div class="stopwatch-pill" title="Đồng hồ tự bấm giờ giải bài này">
-              <span id="swTimeLbl" class="mono">00:00</span>
-              <button type="button" id="btnSwToggle" class="sw-btn" title="Bắt đầu / Tạm dừng">▶</button>
-              <button type="button" id="btnSwReset" class="sw-btn" title="Đặt lại">↺</button>
-            </div>
+            <button type="button" id="btnToggleZenMode" class="btn btn-sm ${state.zenMode ? 'btn-primary' : ''}" title="Chế độ Tập Trung (Zen Mode · Alt+Z): ẩn bớt thành phần gây xao nhãng">🧘</button>
             <button type="button" id="btnProbBookmark" class="btn btn-sm prob-ico-btn ${isBookmarked(prob.code) ? 'btn-bm-active' : ''}" title="${isBookmarked(prob.code) ? 'Bỏ lưu bài này' : 'Lưu bài này để ôn lại sau'}">
               ${isBookmarked(prob.code) ? '⭐' : '☆'}
             </button>
@@ -4054,11 +4407,12 @@ async function renderProblemDetailPage(probCodeRaw) {
             <span class="tag-chip mono">ML: ${prob.memLimit || prob.memoryLimit || '256 MB'}</span>
             <span class="tag-chip mono">${escapeHtml(dispCode)}.INP/.OUT</span>
           </div>
+          <div class="prob-meta-strip prob-comm-strip" id="probCommunityStrip">${buildProblemCommunityStripHtml(prob.code)}</div>
           ${sourceExam ? `<div class="prob-source-ribbon"><span class="psr-icon">📜</span><span><strong>Trích đề chính thức:</strong> ${escapeHtml(sourceExam)}</span></div>` : ''}
 
           <div class="sub-tabs prob-sub-tabs">
             <button class="sub-tab ${state.activeProblemTab === 'statement' ? 'active' : ''}" data-ptab="statement">Đề bài</button>
-            ${inRealExam ? '' : `
+            ${lockStudyHelpers ? '' : `
               <button class="sub-tab ${state.activeProblemTab === 'editorial' ? 'active' : ''}" data-ptab="editorial">${isRoadmap ? (isRoadmapCodeUnlocked(prob.code) ? '💡 Gợi ý · 🔓 Code' : '💡 Gợi ý · 🔒 Code') : (unlocked ? '🔓 Đáp án' : '🔒 Đáp án')}</button>
               <button class="sub-tab ${state.activeProblemTab === 'notes' ? 'active' : ''}" data-ptab="notes" id="probNotesTabBtn">📝 Ghi chú${hasProblemNote(prob.code) ? ' ●' : ''}</button>
               <button class="sub-tab ${state.activeProblemTab === 'mysubs' ? 'active' : ''}" data-ptab="mysubs">Bài nộp</button>
@@ -4134,7 +4488,7 @@ async function renderProblemDetailPage(probCodeRaw) {
                 </div>
                 <div class="ide-compact-tools">
                   <button type="button" id="btnOpenSnapshots" class="ide-ico-btn" title="Mốc phiên bản code (Snapshots &amp; Diff)">📌${snapCount ? `<span class="ide-ico-cnt">${snapCount}</span>` : ''}</button>
-                  ${inRealExam ? '' : `<button type="button" id="btnOpenSnippets" class="ide-ico-btn" title="Thư viện 10 mẫu thuật toán C++17 chuẩn HSG">📦</button>`}
+                  ${lockStudyHelpers ? '' : `<button type="button" id="btnOpenSnippets" class="ide-ico-btn" title="Thư viện 10 mẫu thuật toán C++17 chuẩn HSG">📦</button>`}
                   <div class="ide-more-wrap">
                     <button type="button" id="btnIdeMoreMenu" class="ide-ico-btn" aria-expanded="false" title="Tùy chọn IDE: chế độ chấm, cỡ chữ, Code mẫu mặc định, căn lề, tải/nạp .cpp">⚙</button>
                     <div id="ideMoreDropdown" class="ide-more-dropdown">
@@ -4431,7 +4785,7 @@ async function renderProblemDetailPage(probCodeRaw) {
   let recentEditTimer = null;
   state.cmEditor.on('change', (cmInst, changeObj) => {
     const val = state.cmEditor.getValue();
-    state.behaviorTracker?.onCodeMirrorChange(changeObj, val.length);
+    state.behaviorTracker?.onCodeMirrorChange(changeObj, val.length, val);
     localStorage.setItem(STORAGE_CODE_PREFIX + prob.code, val);
     scheduleStaticScan(false);
     clearTimeout(recentEditTimer);
@@ -4588,34 +4942,57 @@ async function renderProblemDetailPage(probCodeRaw) {
     });
   }
 
-  if (!inRealExam && $('swTimeLbl')) {
+  $('btnToggleZenMode')?.addEventListener('click', () => {
+    state.zenMode = !state.zenMode;
+    document.body.classList.toggle('zen-mode', state.zenMode);
+    $('btnToggleZenMode')?.classList.toggle('btn-primary', state.zenMode);
+    syncChatDockVisibility();
+    showToast(state.zenMode ? '🧘 Đã bật Chế độ Tập Trung (Zen Mode · Alt+Z để thoát)' : 'Đã thoát Chế độ Tập Trung', 'info', 1800);
+    requestAnimationFrame(() => state.cmEditor?.refresh());
+  });
+
+  if ($('swTimeLbl')) {
+    const SOLVE_TIME_STORAGE_PREFIX = 'hsgoj_solve_sec_';
+    const persistSolveSec = (code, sec) => {
+      try { sessionStorage.setItem(SOLVE_TIME_STORAGE_PREFIX + code, String(Math.max(0, Math.round(sec)))); } catch (_) {}
+    };
+    const loadSolveSec = (code) => {
+      try { return Math.max(0, Number(sessionStorage.getItem(SOLVE_TIME_STORAGE_PREFIX + code) || 0)); } catch (_) { return 0; }
+    };
     if (state.practiceWatch.probCode !== prob.code) {
       stopPracticeStopwatch();
-      state.practiceWatch = { elapsedSec: 0, running: false, timerId: null, probCode: prob.code };
+      state.practiceWatch = { elapsedSec: loadSolveSec(prob.code), running: false, timerId: null, probCode: prob.code };
     }
     const updateSwLabel = () => {
       const s = state.practiceWatch.elapsedSec;
-      const m = String(Math.floor(s / 60)).padStart(2, '0');
+      const h = Math.floor(s / 3600);
+      const m = String(Math.floor((s % 3600) / 60)).padStart(2, '0');
       const sec = String(s % 60).padStart(2, '0');
-      if ($('swTimeLbl')) $('swTimeLbl').textContent = `${m}:${sec}`;
+      if ($('swTimeLbl')) $('swTimeLbl').textContent = h > 0 ? `${h}:${m}:${sec}` : `${m}:${sec}`;
       if ($('btnSwToggle')) $('btnSwToggle').textContent = state.practiceWatch.running ? '⏸' : '▶';
     };
-    updateSwLabel();
+    const startSw = () => {
+      if (state.practiceWatch.running) return;
+      state.practiceWatch.running = true;
+      state.practiceWatch.timerId = setInterval(() => {
+        if (document.hidden && !state.realExam.active) return; // Pause automatically when tab is hidden
+        state.practiceWatch.elapsedSec++;
+        persistSolveSec(prob.code, state.practiceWatch.elapsedSec);
+        updateSwLabel();
+      }, 1000);
+      updateSwLabel();
+    };
+    // Auto-start solve timer as soon as student opens the problem!
+    startSw();
     $('btnSwToggle')?.addEventListener('click', () => {
-      if (state.practiceWatch.running) {
-        stopPracticeStopwatch();
-      } else {
-        state.practiceWatch.running = true;
-        state.practiceWatch.timerId = setInterval(() => {
-          state.practiceWatch.elapsedSec++;
-          updateSwLabel();
-        }, 1000);
-      }
+      if (state.practiceWatch.running) stopPracticeStopwatch();
+      else startSw();
       updateSwLabel();
     });
     $('btnSwReset')?.addEventListener('click', () => {
       stopPracticeStopwatch();
       state.practiceWatch.elapsedSec = 0;
+      persistSolveSec(prob.code, 0);
       updateSwLabel();
     });
   }
@@ -5145,6 +5522,7 @@ async function renderProblemSubsTab(prob, forceRefresh = false) {
 
     const cloudRows = list.map(s => {
       const canView = isAdmin() || (state.user && s.uid === state.user.uid);
+      const sm = parseSubmissionScoreMode(s.scoreMode);
       return `
         <tr>
           <td>
@@ -5152,7 +5530,11 @@ async function renderProblemSubsTab(prob, forceRefresh = false) {
             <div style="font-size:11px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</div>
           </td>
           <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-          <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
+          <td class="tc mono">
+            <strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong>
+            ${sm.multiplier > 1 ? `<span class="cm-mult-pill ${sm.mode.badgeCls}">×${sm.multiplier}</span>` : ''}
+          </td>
+          <td class="tc mono" style="font-size:11.5px;">${formatSolveDuration(sm.solveSec)}</td>
           <td class="tc mono">${s.acTests}/${s.totalTests}</td>
           <td class="tc">${canView ? `<button type="button" class="btn btn-sm btn-soft" data-open-prob-sub="${escapeHtml(s.id)}">Xem</button>` : '—'}</td>
         </tr>`;
@@ -5163,21 +5545,68 @@ async function renderProblemSubsTab(prob, forceRefresh = false) {
         <td><strong>Khách (Cục bộ)</strong><div style="font-size:11px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</div></td>
         <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
         <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(2)}</strong></td>
+        <td class="tc mono" style="font-size:11.5px;">${formatSolveDuration(s.solveDurationSec || 0)}</td>
         <td class="tc mono">${s.acTests}/${s.totalTests}</td>
         <td class="tc"><button type="button" class="btn btn-sm btn-soft" data-open-rm-sub="${i}">Xem</button></td>
       </tr>`).join('');
 
+    const myViewableSubs = list.filter(s => isAdmin() || (state.user && s.uid === state.user.uid));
+
     host.innerHTML = `
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
         <span style="font-size:12px;color:var(--text-muted);">Hiển thị ${list.length} lượt trực tuyến (RTDB)${localOnly.length ? ` + ${localOnly.length} lượt cục bộ` : ''}</span>
-        <button type="button" id="btnRefreshProbSubs" class="btn btn-sm">↻ Tải lại</button>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${myViewableSubs.length >= 2 ? `<button type="button" id="btnCompareLastTwoSubs" class="btn btn-sm btn-soft" title="So sánh Diff code giữa 2 lần nộp gần nhất của bạn">🔀 So sánh 2 lần nộp gần nhất</button>` : ''}
+          <button type="button" id="btnRefreshProbSubs" class="btn btn-sm">↻ Tải lại</button>
+        </div>
       </div>
       <div class="table-scroll-wrap">
         <table class="oj-table">
-          <thead><tr><th>Thí sinh</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">Code</th></tr></thead>
+          <thead><tr><th>Thí sinh</th><th class="tc">Kết quả</th><th class="tc">Điểm · Hệ số</th><th class="tc">⏱ Làm</th><th class="tc">Tests</th><th class="tc">Code</th></tr></thead>
           <tbody>${cloudRows}${localRows}</tbody>
         </table>
       </div>`;
+
+    $('btnCompareLastTwoSubs')?.addEventListener('click', async () => {
+      const a = myViewableSubs[1];
+      const b = myViewableSubs[0];
+      if (!a || !b) return;
+      $('subDetailTitle').innerHTML = `🔀 So sánh Diff: <span class="mono">${escapeHtml(a.id)}</span> (${a.verdict}) ↔ <span class="mono">${escapeHtml(b.id)}</span> (${b.verdict})`;
+      $('subDetailBody').innerHTML = '<p style="color:var(--text-muted);padding:12px 0;">⏳ Đang tải 2 mã nguồn để so sánh...</p>';
+      $('subDetailModal').classList.add('open');
+      try {
+        const [pA, pB] = await Promise.all([fetchPrivateSubmissionCode(a.id), fetchPrivateSubmissionCode(b.id)]);
+        const linesA = String(pA?.code || '').split('\n');
+        const linesB = String(pB?.code || '').split('\n');
+        const maxLen = Math.max(linesA.length, linesB.length);
+        const rowsDiff = [];
+        for (let i = 0; i < maxLen; i++) {
+          const la = linesA[i] ?? '';
+          const lb = linesB[i] ?? '';
+          const same = la === lb;
+          rowsDiff.push(`
+            <tr class="${same ? '' : 'diff-changed-row'}">
+              <td class="mono diff-ln">${i + 1}</td>
+              <td class="mono diff-code ${same ? '' : 'diff-old'}">${escapeHtml(la)}</td>
+              <td class="mono diff-ln">${i + 1}</td>
+              <td class="mono diff-code ${same ? '' : 'diff-new'}">${escapeHtml(lb)}</td>
+            </tr>`);
+        }
+        $('subDetailBody').innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap;font-size:12.5px;">
+            <span><strong>Lần cũ (${a.verdict} · ${Number(a.earnedPoints).toFixed(1)}đ):</strong> ${new Date(a.createdAt).toLocaleString('vi-VN')}</span>
+            <span><strong>Lần mới (${b.verdict} · ${Number(b.earnedPoints).toFixed(1)}đ):</strong> ${new Date(b.createdAt).toLocaleString('vi-VN')}</span>
+          </div>
+          <div class="table-scroll-wrap" style="max-height:62vh;overflow:auto;">
+            <table class="oj-table diff-compare-table">
+              <thead><tr><th style="width:36px;">#</th><th>Mã nguồn cũ (${escapeHtml(a.verdict)})</th><th style="width:36px;">#</th><th>Mã nguồn mới (${escapeHtml(b.verdict)})</th></tr></thead>
+              <tbody>${rowsDiff.join('')}</tbody>
+            </table>
+          </div>`;
+      } catch (e) {
+        $('subDetailBody').innerHTML = `<p class="err-text">Không tải được mã nguồn để so sánh: ${escapeHtml(e.message)}</p>`;
+      }
+    });
 
     $('btnRefreshProbSubs')?.addEventListener('click', () => renderProblemSubsTab(prob, true));
     host.querySelectorAll('[data-open-prob-sub]').forEach(btn => {
@@ -5467,11 +5896,26 @@ async function handleSubmit20Tests(exam, prob) {
   const strictFileIO = $('strictFileIoChk')?.checked || false;
   const studentName = state.user.username;
 
-  // Silent Non-Blocking Anti-AI Analysis (Admin-only reporting) + Anti-Tamper Shield!
+  // Silent Non-Blocking Anti-AI Analysis v3 (Admin automatically exempt = 0%!) + Solve Timer & Multiplier!
   const behaviorSnap = state.behaviorTracker ? state.behaviorTracker.getSnapshot(code) : null;
-  const aiAuditReport = analyzeSubmissionForAI(code, behaviorSnap, {
-    referenceCode: prob._cloudCodeCpp || prob.codeCpp || null,
+  const aiAuditReport = isAdmin()
+    ? createAdminExemptAiAudit(code, '👑 Bài nộp của Quản trị viên / Giáo viên (Miễn kiểm AI · 0%)')
+    : analyzeSubmissionForAI(code, behaviorSnap, {
+        isAdmin: false,
+        referenceCode: prob._cloudCodeCpp || prob.codeCpp || null,
+      });
+  const activeContestMeta = getActiveContestMultiplierForProblem(prob.code);
+  const solveDurationSec = Math.max(
+    Number(state.practiceWatch.probCode === prob.code ? state.practiceWatch.elapsedSec : 0),
+    Number(behaviorSnap?.totalElapsedSec || 0),
+    1
+  );
+  const packedScoreMode = encodeSubmissionScoreMode({
+    baseMode: scoreMode,
+    multiplier: activeContestMeta.multiplier,
+    solveSec: solveDurationSec,
   });
+  const prevTierBeforeSubmit = getCompetitiveTier(getMyTotalStats().totalPoints, getMyTotalStats().solvedCount);
   const envScanPre = scanUserscriptEnvironment();
   const judgeStartMs = safePerfNow();
 
@@ -5702,7 +6146,7 @@ async function handleSubmit20Tests(exam, prob) {
       ...codeCheck.softFlags,
       ...cadenceCheck.softFlags,
     ];
-    if (softSecurityFlags.length > 0 && aiAuditReport) {
+    if (softSecurityFlags.length > 0 && aiAuditReport && !isAdmin()) {
       const seenIds = new Set();
       const extraSignals = [];
       let boost = 0;
@@ -5730,10 +6174,17 @@ async function handleSubmit20Tests(exam, prob) {
       aiAuditReport.topReasons = `${secPrefix}${aiAuditReport.topReasons ? ' | ' + aiAuditReport.topReasons : ''}`.slice(0, 300);
     }
 
+    record.solveDurationSec = solveDurationSec;
+    record.scoreMultiplier = activeContestMeta.multiplier;
+    record.contestMode = activeContestMeta.mode;
+    record.contestId = activeContestMeta.contestId;
+    record.packedScoreMode = packedScoreMode;
     state.lastVerdict = record;
     renderVerdictUI(record, prob);
     if (record.verdict === 'AC') {
       removeRecentWork(prob.code);
+      try { sessionStorage.removeItem('hsgoj_solve_sec_' + prob.code); } catch (_) {}
+      if (state.practiceWatch.probCode === prob.code) state.practiceWatch.elapsedSec = 0;
       if (!state.realExam.active) triggerAcConfetti();
     } else {
       touchRecentWork(prob.code, {
@@ -5780,12 +6231,17 @@ async function handleSubmit20Tests(exam, prob) {
       const earnedGainBeforeSync = Math.max(0, Number((Number(record.earnedPoints || 0) - prevBestBeforeSub).toFixed(2)));
       const payloadToSync = {
         ...record,
+        scoreMode: packedScoreMode,
+        solveDurationSec,
+        scoreMultiplier: activeContestMeta.multiplier,
+        contestMode: activeContestMeta.mode,
+        contestId: activeContestMeta.contestId,
         examId: isRoadmap ? (prob.chapterId || exam.id) : exam.id,
         judgeEngine: isCloudJudge ? 'cloud' : 'local',
         aiAudit: aiAuditReport,
       };
       recordCloudSubmission(state.user, payloadToSync)
-        .then(res => {
+        .then(async res => {
           if (res?.updatedProfile) {
             state.user = res.updatedProfile;
             if (!isRoadmap) updateEditorialTabBadge(prob.code);
@@ -5794,25 +6250,55 @@ async function handleSubmit20Tests(exam, prob) {
             state.myPublicProfile = res.publicProfile;
             renderAuthHeader();
           }
+          await ensureCommunityStatsLoaded(true).catch(() => {});
           syncCurrentUserPresence();
           notifyChatDockRouteChanged();
           state.problemSubsCache.delete(prob.code);
           if (state.route.page === 'problem' && state.activeProblemTab === 'mysubs' && !state.realExam.active) {
             renderProblemSubsTab(prob, true);
           }
+          const mult = activeContestMeta.multiplier || 1;
+          const boostedPts = Number((Number(record.earnedPoints || 0) * mult).toFixed(2));
           const pctNow = Number(record.maxPoints || 0) > 0
             ? Math.round((Number(record.earnedPoints || 0) / Number(record.maxPoints)) * 100)
             : 0;
           const msg = record.verdict === 'AC'
-            ? (isRoadmap
-                ? `🎉 AC 100%! Đã mở khóa Code mẫu ${getProbDisplayCode(prob.code)} & cộng điểm BXH`
-                : `🎉 AC 100%! Đã cộng điểm ${prob.code} lên BXH & Map chăm chỉ`)
+            ? (mult >= 10
+                ? `🛡 AC PHÒNG THI THẬT ×10! Đạt ${boostedPts.toFixed(1)}đ Xếp hạng (${formatScoreSmart(record.earnedPoints)} × 10) trong ${formatSolveDuration(solveDurationSec)}!`
+                : mult >= 3
+                  ? `🔥 AC CHẾ ĐỘ ×${mult}! Đạt ${boostedPts.toFixed(1)}đ Xếp hạng (${formatScoreSmart(record.earnedPoints)} × ${mult}) trong ${formatSolveDuration(solveDurationSec)}!`
+                  : (isRoadmap
+                      ? `🎉 AC 100% trong ${formatSolveDuration(solveDurationSec)}! Đã mở khóa Code mẫu ${getProbDisplayCode(prob.code)} & cộng điểm BXH`
+                      : `🎉 AC 100% trong ${formatSolveDuration(solveDurationSec)}! Đã cộng điểm ${prob.code} lên BXH`))
             : (Number(record.earnedPoints || 0) > 0
-                ? (earnedGainBeforeSync > 0
-                    ? `🎯 Ăn điểm Subtask! Đạt ${formatScoreSmart(record.earnedPoints)}/${formatScoreSmart(record.maxPoints)}đ (${pctNow}%) · +${formatScoreSmart(earnedGainBeforeSync)}đ lên BXH!`
-                    : `◐ Đạt ${formatScoreSmart(record.earnedPoints)}/${formatScoreSmart(record.maxPoints)}đ (${pctNow}%) · giữ nguyên kỷ lục cao nhất`)
-                : `☁ Đã lưu bài nộp ${res?.subId || record.id} lên Bài nộp & Hồ sơ`);
-          showToast(msg, 'ok', 3200);
+                ? (mult > 1
+                    ? `🎯 Ăn điểm Subtask ×${mult}! Đạt ${formatScoreSmart(record.earnedPoints)} × ${mult} = ${boostedPts.toFixed(1)}đ Xếp hạng!`
+                    : earnedGainBeforeSync > 0
+                      ? `🎯 Ăn điểm Subtask! Đạt ${formatScoreSmart(record.earnedPoints)}/${formatScoreSmart(record.maxPoints)}đ (${pctNow}%) · +${formatScoreSmart(earnedGainBeforeSync)}đ lên BXH!`
+                      : `◐ Đạt ${formatScoreSmart(record.earnedPoints)}/${formatScoreSmart(record.maxPoints)}đ (${pctNow}%) · giữ nguyên kỷ lục cao nhất`)
+                : `☁ Đã lưu bài nộp ${res?.subId || record.id} (${formatSolveDuration(solveDurationSec)})`);
+          showToast(msg, 'ok', 3600);
+
+          // Epic VIP Celebration for Rank-Up OR ×3/×4/×10 Contest AC!
+          const nextStats = getMyTotalStats();
+          const nextTier = getCompetitiveTier(nextStats.totalPoints, nextStats.solvedCount);
+          if (nextTier.order > prevTierBeforeSubmit.order) {
+            triggerRankUpCelebration({
+              kicker: '🏆 CHÚC MỪNG THĂNG BẬC RANK MỚI!',
+              title: nextTier.name,
+              subtitle: `Bạn đã bứt phá lên bậc ${nextTier.enName} (${nextStats.totalPoints.toFixed(1)}đ) và mở khóa Trang bị VIP mới!`,
+              tier: nextTier,
+              multiplier: mult,
+            });
+          } else if (record.verdict === 'AC' && mult >= 3) {
+            triggerRankUpCelebration({
+              kicker: mult >= 10 ? '🛡 CHIẾN THẮNG PHÒNG THI THẬT ×10!' : `🔥 AC CHẾ ĐỘ THI ×${mult}!`,
+              title: `+${boostedPts.toFixed(1)} ĐIỂM XẾP HẠNG`,
+              subtitle: `Hoàn thành xuất sắc bài ${getProbDisplayCode(prob.code)} trong ${formatSolveDuration(solveDurationSec)} (${formatScoreSmart(record.earnedPoints)}đ × ${mult})!`,
+              tier: nextTier,
+              multiplier: mult,
+            });
+          }
         })
         .catch(fbErr => {
           console.warn('Firebase sync note:', fbErr.message);
@@ -5947,10 +6433,18 @@ function renderVerdictUI(rec, prob = null) {
   if (!host) return;
   const activeProb = prob || state.problemsMap.get(rec.probCode)?.prob || state.roadmapProblemsMap.get(rec.probCode)?.meta || null;
   const nextProb = rec.verdict === 'AC' ? findNextProblemFor(rec.probCode) : null;
+  const mult = Number(rec.scoreMultiplier || 1);
+  const solveSec = Number(rec.solveDurationSec || 0);
+  const boostedBanner = (mult > 1 && Number(rec.earnedPoints || 0) > 0)
+    ? `<div class="verdict-mult-banner ${mult >= 10 ? 'is-x10' : (mult >= 4 ? 'is-x4' : 'is-x3')}">
+         <span>${mult >= 10 ? '🛡' : (mult >= 4 ? '🔥' : '⏱')} <strong>HỆ SỐ ×${mult} XẾP HẠNG:</strong> ${Number(rec.earnedPoints).toFixed(2)}đ × ${mult} = <strong>${(Number(rec.earnedPoints) * mult).toFixed(2)}đ</strong></span>
+         ${solveSec > 0 ? `<span class="mono">⏱ Thời gian làm: ${formatSolveDuration(solveSec)}</span>` : ''}
+       </div>`
+    : (solveSec > 0 ? `<div style="font-size:12px;color:var(--text-muted);margin-bottom:6px;">⏱ Thời gian làm bài này: <strong class="mono">${formatSolveDuration(solveSec)}</strong></div>` : '');
   const coachHtml = (!state.realExam.active || rec.verdict === 'AC')
     ? buildVerdictCoachHtml(rec, rec.code || state.cmEditor?.getValue() || '', activeProb, nextProb, escapeHtml)
     : '';
-  host.innerHTML = coachHtml + buildVerdictBreakdownHtml(rec.problem, rec);
+  host.innerHTML = boostedBanner + coachHtml + buildVerdictBreakdownHtml(rec.problem, rec);
   renderMath(host);
   host.querySelectorAll('[data-jump-line]').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -6031,7 +6525,7 @@ async function openSubmissionDetailModal(subMeta, preloadedAudit = null) {
             </div>
             <div style="display:flex;gap:6px;flex-wrap:wrap;">
               <button type="button" id="btnModalMarkAiConfirmed" class="btn btn-sm ${revSt === 'confirmed_ai' ? 'btn-danger' : ''}">⚠ Xác nhận AI</button>
-              <button type="button" id="btnModalMarkAiCleared" class="btn btn-sm ${revSt === 'cleared' ? 'btn-success' : ''}">✅ Minh oan (Tự làm)</button>
+              <button type="button" id="btnModalMarkAiCleared" class="btn btn-sm ${revSt === 'cleared' ? 'btn-success' : ''}">🟢 Đặt AI = 0% (Sạch)</button>
             </div>
           </div>
 
@@ -6094,8 +6588,14 @@ async function openSubmissionDetailModal(subMeta, preloadedAudit = null) {
           <span class="mono" style="font-weight:800;color:var(--text-strong);">${escapeHtml(probCode)}</span>
           <span class="tag-chip mono">${Number(subMeta.earnedPoints).toFixed(2)}/${Number(subMeta.maxPoints).toFixed(2)}đ</span>
           <span class="tag-chip mono">${subMeta.acTests}/${subMeta.totalTests} AC · ${subMeta.maxCpuMs}ms</span>
+          ${(() => {
+            const sm = parseSubmissionScoreMode(subMeta.scoreMode);
+            const dur = sm.solveSec || Number(parsedResult?._meta?.solveDurationSec || 0);
+            const mult = sm.multiplier || Number(parsedResult?._meta?.scoreMultiplier || 1);
+            return `${dur > 0 ? `<span class="tag-chip mono">⏱ Làm: ${formatSolveDuration(dur)}</span>` : ''}${mult > 1 ? `<span class="cm-mult-pill ${sm.mode.badgeCls}">${sm.mode.icon} ×${mult}</span>` : ''}`;
+          })()}
           <span class="tag-chip mono">${lineCount} dòng</span>
-          ${showAdminAi && adminAiRisk ? `<span class="ai-score-pill ${adminAiRisk.cls}" title="Chỉ hiển thị cho Quản trị viên (Admin)">🤖 AI: ${adminAiScore}%</span>` : ''}
+          ${showAdminAi && adminAiRisk ? `<span id="modalAiTopPill" class="ai-score-pill ${adminAiRisk.cls}" title="Chỉ hiển thị cho Quản trị viên (Admin)">🤖 AI: ${adminAiScore}%</span>` : ''}
         </div>
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
           <div class="zoom-ctrl" title="Phóng to / Thu nhỏ code trong cửa sổ xem">
@@ -6187,10 +6687,14 @@ async function openSubmissionDetailModal(subMeta, preloadedAudit = null) {
       $('btnModalMarkAiCleared')?.classList.remove('btn-success');
     });
     $('btnModalMarkAiCleared')?.addEventListener('click', async () => {
-      await adminUpdateAiAuditReview(subId, { reviewStatus: 'cleared', reviewNote: 'Minh oan: học sinh tự làm' });
-      showToast('✅ Đã đánh dấu Minh oan cho ' + subId, 'ok', 2000);
+      await adminZeroAiAudit(subId, 'Giáo viên duyệt sạch từ cửa sổ xem code (AI = 0%)');
+      showToast('🟢 Đã đặt AI = 0% (Duyệt sạch) cho ' + subId, 'ok', 2200);
       $('btnModalMarkAiCleared')?.classList.add('btn-success');
       $('btnModalMarkAiConfirmed')?.classList.remove('btn-danger');
+      const topPill = $('modalAiTopPill');
+      if (topPill) { topPill.className = 'ai-score-pill ai-risk-clean'; topPill.textContent = '🤖 AI: 0%'; }
+      const tabBtn = $('subDetailBody')?.querySelector('[data-mtab="ai_report"]');
+      if (tabBtn) tabBtn.textContent = '🛡 Báo cáo Chống AI (0%)';
     });
   } catch (e) {
     $('subDetailBody').innerHTML = `<p class="err-text">Không thể xem mã nguồn: ${escapeHtml(e.message)}</p>`;
@@ -6219,6 +6723,7 @@ function renderSubmissionsTable() {
   const rows = list.map(s => {
     const canViewCode = isAdmin() || (state.user && s.uid === state.user.uid);
     const isRm = s.kind === 'roadmap' || isRoadmapCode(s.probCode);
+    const sm = parseSubmissionScoreMode(s.scoreMode);
     const scopeChip = isRm
       ? `<span class="tag-chip mono" style="font-size:10.5px;">🧭 ${escapeHtml(s.examId)}${s.lessonId ? `·${escapeHtml(s.lessonId)}` : ''}</span>`
       : `<span class="tag-chip mono" style="font-size:10.5px;">📝 ${escapeHtml(s.examId)}</span>`;
@@ -6239,15 +6744,19 @@ function renderSubmissionsTable() {
           <div style="margin-top:2px;">${scopeChip}</div>
         </td>
         <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-        <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)} / ${Number(s.maxPoints).toFixed(2)}</strong></td>
+        <td class="tc mono">
+          <strong>${Number(s.earnedPoints).toFixed(2)} / ${Number(s.maxPoints).toFixed(2)}</strong>
+          ${sm.multiplier > 1 ? `<div><span class="cm-mult-pill ${sm.mode.badgeCls}">${sm.mode.icon} ×${sm.multiplier} (${(Number(s.earnedPoints) * sm.multiplier).toFixed(1)}đ)</span></div>` : ''}
+        </td>
         <td class="tc mono">${s.acTests}/${s.totalTests}</td>
+        <td class="tc mono" style="font-weight:700;color:var(--primary);" title="Thời gian học sinh thực hiện bài làm">${formatSolveDuration(sm.solveSec)}</td>
         <td class="tc mono">${s.maxCpuMs} ms</td>
         <td style="font-size:12px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</td>
         <td class="tc">${canViewCode ? `<button type="button" class="btn btn-sm btn-soft" data-open-sub="${escapeHtml(s.id)}">Xem code</button>` : '<span style="font-size:11.5px;color:var(--text-muted);">Riêng tư</span>'}</td>
       </tr>`;
   }).join('');
 
-  tbody.innerHTML = rows || '<tr><td colspan="9" class="tc" style="padding:24px;color:var(--text-muted);">Chưa có bài nộp nào phù hợp bộ lọc.</td></tr>';
+  tbody.innerHTML = rows || '<tr><td colspan="10" class="tc" style="padding:24px;color:var(--text-muted);">Chưa có bài nộp nào phù hợp bộ lọc.</td></tr>';
 
   const statusEl = $('subPaginationInfo');
   const loadMoreBtn = $('btnLoadMoreSubs');
@@ -6320,7 +6829,7 @@ function renderSubmissionsPage() {
 
         <div style="overflow-x:auto;">
           <table class="oj-table">
-            <thead><tr><th>Mã</th><th>Thí sinh</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Test AC</th><th class="tc">CPU</th><th>Thời điểm</th><th class="tc">Mã nguồn</th></tr></thead>
+            <thead><tr><th>Mã</th><th>Thí sinh</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm · Hệ số</th><th class="tc">Test AC</th><th class="tc">⏱ Thời gian làm</th><th class="tc">CPU</th><th>Thời điểm</th><th class="tc">Mã nguồn</th></tr></thead>
             <tbody id="submissionsTbody"></tbody>
           </table>
         </div>
@@ -6356,11 +6865,14 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
       examPts = Object.values(scores).reduce((s, v) => s + (Number(v) || 0), 0);
     }
     const rmPts = Number(u.roadmapPoints || 0);
-    const totalPts = Number(u.totalPoints ?? (examPts + rmPts));
+    const bonusInfo = getUserContestBonusInfo(u.uid);
+    const contestBonusPts = Number(bonusInfo.contestBonusPoints || 0);
+    const baseTotalPts = Number(u.totalPoints ?? (examPts + rmPts));
+    const totalPts = Number((baseTotalPts + contestBonusPts).toFixed(2));
     const examAc = Number(u.examSolved ?? (rmPts > 0 ? 0 : (u.solvedCount || 0)));
     const rmAc = Number(u.roadmapSolved || 0);
     const totalAc = Number(u.solvedCount ?? (examAc + rmAc));
-    return { ...u, _examPts: examPts, _rmPts: rmPts, _totalPts: totalPts, _examAc: examAc, _rmAc: rmAc, _totalAc: totalAc };
+    return { ...u, _examPts: examPts, _rmPts: rmPts, _bonusPts: contestBonusPts, _realAc: bonusInfo.realExamAcCount || 0, _totalPts: totalPts, _examAc: examAc, _rmAc: rmAc, _totalAc: totalAc };
   });
 
   // Sort according to active mode
@@ -6495,6 +7007,7 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
                   <span class="lb-student-name-row">
                     <strong>${escapeHtml(u.displayName || u.username)}</strong>
                     ${isMe ? '<span class="od-me-tag">Bạn</span>' : ''}
+                    ${renderVipTitlePillHtml(u, tier, { compact: true })}
                     ${renderHonorBadgesHtml(u, idx, 2)}
                   </span>
                   <span class="lb-student-sub-row">
@@ -6512,6 +7025,7 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
           <td class="tc mono"><strong>${u._totalAc}</strong> <span style="font-size:11px;color:var(--text-muted);">AC</span></td>
           <td class="tc mono lb-pts-cell">
             <span ${animateEntrance && idx < 10 ? `data-count-to="${ptsVal}" data-count-dec="2" data-count-suffix=" đ"` : ''}>${ptsVal.toFixed(2)} đ</span>
+            ${u._bonusPts > 0 && mode === 'TOTAL' ? `<div style="font-size:10.5px;color:#ea580c;font-weight:800;" title="Điểm thưởng từ chế độ Thi thử ×3 / Thi chặt ×4 / Phòng Thi Thật ×10">+${u._bonusPts.toFixed(1)}đ Thi</div>` : ''}
           </td>
           <td class="tc">
             ${!isMe ? `<button type="button" class="btn btn-sm lb-duel-btn" data-duel-uid="${escapeHtml(u.uid)}" title="So kè trực tiếp với ${escapeHtml(u.displayName || u.username)}">⚔ So kè</button>` : '<span class="lb-me-star" title="Vị trí hiện tại của bạn">★</span>'}
@@ -6693,11 +7207,13 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
               </a>
 
               <a href="#/profile/${encodeURIComponent(u.username)}" class="podium-name">${escapeHtml(u.displayName || u.username)}</a>
+              <div style="margin:3px 0 4px 0;">${renderVipTitlePillHtml(u, tier, { compact: false })}</div>
               <div class="podium-outfit-sub">${escapeHtml(outfitObj?.name || '')}</div>
               ${renderRankTitleBadgeHtml(tier, 0, { compact: false })}
               ${renderHonorBadgesHtml(u, rk - 1, 2)}
 
               <div class="podium-pts" ${animateEntrance ? `data-count-to="${Number(pts || 0)}" data-count-dec="2" data-count-suffix=" đ"` : ''}>${Number(pts || 0).toFixed(2)} đ</div>
+              ${u._bonusPts > 0 ? `<div class="podium-bonus-chip mono">⚡ +${u._bonusPts.toFixed(1)}đ Thưởng Thi</div>` : ''}
               <div class="podium-meta">
                 <span>✓ ${u._totalAc} AC</span>
                 <span>·</span>
@@ -6734,7 +7250,8 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
             </div>
           </div>
           <div class="arena-masthead-actions">
-            <button type="button" id="btnOpenArmory" class="btn btn-sm arena-armory-btn">🎭 ${COMPETITIVE_TIERS.length} Rank &amp; ${COMPETITIVE_OUTFITS.length} Trang Phục</button>
+            <button type="button" id="btnOpenArmoryTitles" class="btn btn-sm" style="background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;border-color:transparent;">👑 Danh Hiệu &amp; Banner VIP</button>
+            <button type="button" id="btnOpenArmory" class="btn btn-sm arena-armory-btn">🎭 ${COMPETITIVE_TIERS.length} Rank &amp; ${COMPETITIVE_OUTFITS.length} Chiến Giáp</button>
             <button type="button" id="btnExportStandingsCsv" class="btn btn-sm arena-ghost-btn">📥 Xuất CSV</button>
           </div>
         </div>
@@ -6772,17 +7289,20 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
 
   if (animateEntrance) {
     animateCountUpNumbers($('appRoot'));
+    const stage = $('appRoot')?.querySelector('.podium-stage');
+    if (stage) launchArenaParticlesCanvas(stage, { count: 48, durationMs: 2200 });
   }
   if (playCurtain) {
     playGrandEntranceCurtain({
       kicker: `HSG·OJ COMPETITIVE ARENA · ${COMPETITIVE_TIERS.length} HARDCORE RANKS`,
-      title: '⚔ ĐẤU TRƯỜNG XẾP HẠNG HSG·OJ',
-      subtitle: `${COMPETITIVE_TIERS.length} Danh Hiệu Thăng Hạng · ${COMPETITIVE_OUTFITS.length} Chiến Giáp SVG · Đỉnh Thần Thoại 39.000đ`,
+      title: '⚔ ĐẤU TRƯỜNG XẾP HẠNG HSG·OJ VIP',
+      subtitle: `${COMPETITIVE_TIERS.length} Bậc Rank · ${COMPETITIVE_TITLES.length} Danh Hiệu Chat · ${COMPETITIVE_BANNERS.length} Banner VIP · Thưởng ×3 / ×4 / ×10`,
       tier: apexTier,
     });
   }
 
-  $('btnOpenArmory')?.addEventListener('click', () => openMyArmory());
+  $('btnOpenArmory')?.addEventListener('click', () => openMyArmory('outfits'));
+  $('btnOpenArmoryTitles')?.addEventListener('click', () => openMyArmory('titles'));
   $('btnStandingsLogin')?.addEventListener('click', () => openAuthModal('register'));
   $('btnChaseRaceNow')?.addEventListener('click', () => getSharedUiCtx().pickRandomUnsolvedProblem());
   $('btnArenaExpandOnline')?.addEventListener('click', () => {
@@ -7043,7 +7563,10 @@ async function renderProfilePage(usernameParam = '') {
 
   if (state.route.page !== 'profile') return;
 
-  const rt = getCompetitiveTier(prof.totalPoints, prof.solvedCount);
+  const profBonus = getUserContestBonusInfo(prof.uid);
+  const profEffectiveTotal = Number((Number(prof.totalPoints || 0) + Number(profBonus.contestBonusPoints || 0)).toFixed(2));
+  const rt = getCompetitiveTier(profEffectiveTotal, prof.solvedCount);
+  const profBanner = resolveUserBanner(prof, rt, { isAdmin: isViewingSelf && isAdmin() });
   const avMeta = parseAvatarColorMeta(prof.avatarColor, prof.username);
   const avBg = avMeta.color;
   const liveProf = prof.uid ? getOnlineByUidMap().get(prof.uid) : null;
@@ -7124,20 +7647,24 @@ async function renderProfilePage(usernameParam = '') {
     else if (sc > 0) solvedChips.push(`<a href="#/problem/${code}" class="solved-chip partial" title="${escapeHtml(dc)}: ${scFmt}/${maxP}đ">${escapeHtml(dc)} (${scFmt}/${maxP}đ)</a>`);
   }
 
-  const recentRowsHtml = recentSubs.map(s => `
+  const recentRowsHtml = recentSubs.map(s => {
+    const sm = parseSubmissionScoreMode(s.scoreMode);
+    return `
     <tr>
       <td class="mono"><a href="#/problem/${s.probCode}" class="prob-alias-pill" style="text-decoration:none;">${escapeHtml(getProbDisplayCode(s.probCode))}</a></td>
       <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-      <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(1)}/${Number(s.maxPoints).toFixed(0)}</strong></td>
+      <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(1)}/${Number(s.maxPoints).toFixed(0)}</strong>${sm.multiplier > 1 ? ` <span class="cm-mult-pill ${sm.mode.badgeCls}">×${sm.multiplier}</span>` : ''}</td>
+      <td class="tc mono">${formatSolveDuration(sm.solveSec)}</td>
       <td class="tc mono">${s.acTests}/${s.totalTests}</td>
       <td style="font-size:12px;color:var(--text-muted);">${new Date(s.createdAt).toLocaleString('vi-VN')}</td>
-    </tr>`).join('');
+    </tr>`;
+  }).join('');
 
   const avatarPalette = ['#2563eb', '#0d9488', '#7c3aed', '#db2777', '#ea580c', '#059669', '#4f46e5', '#dc2626'];
 
   root.innerHTML = `
     <div class="container">
-      <div class="profile-hero">
+      <div class="profile-hero vip-profile-banner ${profBanner.cls}" style="background:${profBanner.grad};border:1.5px solid ${profBanner.border};box-shadow:0 16px 38px -14px ${profBanner.glow};">
         <div class="profile-hero-inner">
           <div class="profile-ident">
             <div class="profile-avatar-stage">
@@ -7155,6 +7682,7 @@ async function renderProfilePage(usernameParam = '') {
             <div>
               <div class="profile-name-row">
                 <h1>${escapeHtml(prof.displayName)}</h1>
+                ${renderVipTitlePillHtml(prof, rt, { compact: false, isAdmin: isViewingSelf && isAdmin() })}
                 ${renderRankTitleBadgeHtml(rt, 0, { compact: false })}
                 ${rankDisplay !== '—' ? `<span class="badge" style="background:rgba(255,255,255,0.18);color:#fff;">Hạng ${rankDisplay}</span>` : ''}
                 ${liveProf ? `<span class="podium-live-badge"><span class="od-live-dot"></span>${liveProf.probCode ? `Đang làm ${escapeHtml(liveProf.probCode)}` : 'Đang online'}</span>` : ''}
@@ -7171,7 +7699,7 @@ async function renderProfilePage(usernameParam = '') {
           <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
             ${isGuestPreview ? `<button type="button" id="btnProfileLogin" class="btn" style="background:#f59e0b;color:#fff;border-color:#f59e0b;">🔑 Đăng nhập để lưu Cloud</button>` : ''}
             ${(!isGuestPreview && isViewingSelf) ? `
-              <button type="button" id="btnProfileArmory" class="btn btn-sm arena-armory-btn">🎭 Đổi Trang Phục</button>
+              <button type="button" id="btnProfileArmory" class="btn btn-sm arena-armory-btn">👑 Danh Hiệu · Banner · Giáp</button>
               <button type="button" id="btnToggleEditProfile" class="btn btn-sm" style="background:rgba(255,255,255,0.2);color:#fff;border-color:rgba(255,255,255,0.4);">✏ Chỉnh sửa</button>
               <button type="button" id="btnSyncLocalCloud" class="btn btn-sm" style="background:#10b981;color:#fff;border-color:#10b981;" title="Tải lại điểm số chính thức đã xác thực từ Firebase">☁ Làm mới BXH</button>
             ` : `
@@ -7220,14 +7748,14 @@ async function renderProfilePage(usernameParam = '') {
 
       <div class="profile-kpi-grid">
         <div class="profile-kpi">
-          <span class="kpi-lbl">🏆 Tổng điểm tích lũy</span>
-          <span class="kpi-val" style="color:var(--primary);">${Number(prof.totalPoints || 0).toFixed(2)} đ</span>
-          <span class="kpi-sub">Đề thi: ${Number(prof.examPoints || 0).toFixed(1)}đ · Lộ trình: ${Number(prof.roadmapPoints || 0).toFixed(1)}đ</span>
+          <span class="kpi-lbl">🏆 Tổng điểm Xếp hạng</span>
+          <span class="kpi-val" style="color:var(--primary);">${profEffectiveTotal.toFixed(2)} đ</span>
+          <span class="kpi-sub">Gốc: ${Number(prof.totalPoints || 0).toFixed(1)}đ${profBonus.contestBonusPoints > 0 ? ` · <strong style="color:#ea580c;">+${profBonus.contestBonusPoints.toFixed(1)}đ Thi (×3/×4/×10)</strong>` : ''}</span>
         </div>
         <div class="profile-kpi">
           <span class="kpi-lbl">✅ Tổng số bài đạt AC</span>
           <span class="kpi-val" style="color:var(--success);">${prof.solvedCount} bài</span>
-          <span class="kpi-sub">${prof.examSolved}/15 Đề thi · ${prof.roadmapSolved}/${state.roadmapProblemsMap.size} Lộ trình</span>
+          <span class="kpi-sub">${prof.examSolved}/15 Đề · ${prof.roadmapSolved}/${state.roadmapProblemsMap.size} LT${profBonus.realExamAcCount > 0 ? ` · 🛡 ${profBonus.realExamAcCount} AC Thi Thật` : ''}</span>
         </div>
         <div class="profile-kpi">
           <span class="kpi-lbl">🔥 Độ chăm chỉ (Streak)</span>
@@ -7235,9 +7763,9 @@ async function renderProfilePage(usernameParam = '') {
           <span class="kpi-sub">Kỷ lục: ${Math.max(Number(prof.maxStreak || 0), hm.streaks.maxStreak)} ngày · ${hm.activeDaysYear} ngày/năm</span>
         </div>
         <div class="profile-kpi">
-          <span class="kpi-lbl">⚡ Tỷ lệ chính xác (AC Rate)</span>
+          <span class="kpi-lbl">⚡ Chính xác &amp; Tốc độ</span>
           <span class="kpi-val">${acRate}%</span>
-          <span class="kpi-sub">${prof.acSubs} AC / ${prof.totalSubs} lượt nộp</span>
+          <span class="kpi-sub">${prof.acSubs}/${prof.totalSubs} nộp${profBonus.avgSolveSec > 0 ? ` · ⏱ TB ${formatSolveDuration(profBonus.avgSolveSec)}/AC` : ''}</span>
         </div>
       </div>
 
@@ -7272,8 +7800,8 @@ async function renderProfilePage(usernameParam = '') {
         </div>
         <div class="table-scroll-wrap">
           <table class="oj-table">
-            <thead><tr><th>Mã bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th>Thời điểm</th></tr></thead>
-            <tbody>${recentRowsHtml || '<tr><td colspan="5" class="tc" style="padding:20px;color:var(--text-muted);">Chưa có lượt nộp nào gần đây.</td></tr>'}</tbody>
+            <thead><tr><th>Mã bài</th><th class="tc">Kết quả</th><th class="tc">Điểm · Hệ số</th><th class="tc">⏱ Làm</th><th class="tc">Tests</th><th>Thời điểm</th></tr></thead>
+            <tbody>${recentRowsHtml || '<tr><td colspan="6" class="tc" style="padding:20px;color:var(--text-muted);">Chưa có lượt nộp nào gần đây.</td></tr>'}</tbody>
           </table>
         </div>
       </div>
@@ -7332,7 +7860,7 @@ async function renderProfilePage(usernameParam = '') {
         school: $('epSchool').value,
         targetGoal: $('epGoal').value,
         bio: $('epBio').value,
-        avatarColor: packAvatarColorMeta($('epColorVal').value, curOutfit),
+        avatarColor: packAvatarColorMeta($('epColorVal').value, curOutfit, avMeta.titleId, avMeta.bannerId),
       });
       state.myPublicProfile = updated;
       syncCurrentUserPresence();
@@ -7375,7 +7903,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20270101b');
+      adminModulePromise = import('./admin.js?v=20270101c');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
@@ -7386,6 +7914,7 @@ async function renderAdminPage(routeParam = '') {
       showToast,
       getRankTitleInfo,
       getAvatarBg,
+      getMyTotalStats,
       generateStrongSecretKey,
       buildActivityDotHeatmapHtml,
       openSubmissionDetailModal,
@@ -7724,6 +8253,18 @@ async function init() {
       return;
     }
 
+    // 1C. Alt+Z toggles Zen / Focus Mode inside Problem IDE
+    if (e.altKey && !e.ctrlKey && !e.metaKey && keyLower === 'z' && state.route.page === 'problem' && !state.realExam.active) {
+      e.preventDefault();
+      state.zenMode = !state.zenMode;
+      document.body.classList.toggle('zen-mode', state.zenMode);
+      $('btnToggleZenMode')?.classList.toggle('btn-primary', state.zenMode);
+      syncChatDockVisibility();
+      showToast(state.zenMode ? '🧘 Đã bật Chế độ Tập Trung (Zen Mode)' : 'Đã thoát Chế độ Tập Trung', 'info', 1600);
+      requestAnimationFrame(() => state.cmEditor?.refresh());
+      return;
+    }
+
     // 2. Real Exam Anti-Cheat Shortcut Interception (F12, DevTools, View Source, Print)
     if (state.realExam.active) {
       const isF12 = e.key === 'F12' || e.keyCode === 123;
@@ -7757,6 +8298,8 @@ async function init() {
         $('staticScannerPopover').style.display = 'none';
       } else if ($('problemPdfBackdrop')?.classList.contains('open')) {
         $('problemPdfBackdrop').classList.remove('open');
+      } else if ($('onboardingTourBackdrop')?.classList.contains('open')) {
+        $('onboardingTourBackdrop').classList.remove('open');
       } else if ($('rankArmoryBackdrop')?.classList.contains('open')) {
         $('rankArmoryBackdrop').classList.remove('open');
       } else if ($('rivalDuelBackdrop')?.classList.contains('open')) {
@@ -7871,8 +8414,10 @@ async function init() {
       }
     }
   }
-  // Build unified 1,390-problem topic catalog for Search, Checklist, Skill Map & Command Palette!
+  // Build unified 1,390-problem topic catalog & 17-contest arena list!
   state.problemCatalog = buildUnifiedProblemCatalog(state.exams, state.roadmapData);
+  state.allContests = buildAllContestsList(state.exams, state.roadmapProblemsMap);
+  ensureCommunityStatsLoaded(false);
 
   // Bind global delegated auth clicks (header + inline login prompts)
   document.addEventListener('click', async (e) => {
@@ -7993,7 +8538,7 @@ async function init() {
     getMyPublicProfile: () => state.myPublicProfile,
     getMyStats: () => getMyTotalStats(),
     isAdmin: () => isAdmin(),
-    isHidden: () => Boolean(state.realExam.active || state.ideFullscreen),
+    isHidden: () => Boolean(state.realExam.active || state.ideFullscreen || state.zenMode),
     getOnlineUsers: () => getEffectiveOnlineUsers(),
     getOnlineByUidMap: () => getOnlineByUidMap(),
     getProbDisplayCode: (code) => getProbDisplayCode(code),
@@ -8002,6 +8547,7 @@ async function init() {
     getLastVerdict: () => state.lastVerdict,
     getSkillMapSummary: () => getSkillMapSummaryForChat(),
     getLeaderboard: () => state.leaderboard,
+    openArmory: (tab = 'titles') => openMyArmory(tab),
     openAuth: () => openAuthModal('login'),
     showToast: (msg, type, dur) => showToast(msg, type, dur),
   });
@@ -8065,17 +8611,33 @@ async function init() {
   renderAuthHeader();
   renderCurrentPage();
 
-  // Grand welcoming entrance effect once when first opening HSG·OJ
+  // Grand welcoming entrance effect once when first opening HSG·OJ + First-Visit Interactive Tour!
   try {
+    const totalAll = state.problemCatalog?.allProblems?.length || 1390;
+    const totalContests = state.allContests?.length || 17;
     if (!sessionStorage.getItem('hsgoj_welcomed_v1') && state.route.page !== 'standings' && !state.realExam.active) {
       sessionStorage.setItem('hsgoj_welcomed_v1', '1');
-      const totalAll = state.problemCatalog?.allProblems?.length || 1390;
       playGrandEntranceCurtain({
-        kicker: 'CHÀO MỪNG ĐẾN VỚI ĐẤU TRƯỜNG HSG TIN HỌC THPT',
+        kicker: 'CHÀO MỪNG ĐẾN VỚI ĐẤU TRƯỜNG HSG TIN HỌC THPT VIP PRO',
         title: '⚡ HSG·OJ C++17 ARENA',
-        subtitle: `${totalAll.toLocaleString('vi-VN')} Bài Tập · 12 Chương / 99 Chuyên Đề · 63/63 Tỉnh/TP Việt Nam · 20 Tests/Bài`,
+        subtitle: `${totalAll.toLocaleString('vi-VN')} Bài Tập · ${totalContests} Kỳ Thi (×3/×4/×10) · 63/63 Tỉnh/TP · 18 Danh Hiệu & 12 Banner VIP`,
         tier: COMPETITIVE_TIERS[COMPETITIVE_TIERS.length - 1],
       });
+    }
+    if (!hasSeenOnboardingTour() && !state.realExam.active) {
+      setTimeout(() => {
+        if (!state.realExam.active && !hasSeenOnboardingTour()) {
+          openOnboardingTourModal({
+            force: false,
+            isLoggedIn: Boolean(state.user),
+            totalProblems: totalAll,
+            totalContests,
+            onNavigate: (h) => navigate(h),
+            onOpenAuth: (m) => openAuthModal(m || 'register'),
+            onOpenArmory: (t) => openMyArmory(t),
+          });
+        }
+      }, 1550);
     }
   } catch (_) {}
 }

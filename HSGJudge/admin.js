@@ -39,27 +39,45 @@ import {
   adminBulkSetUserUnlock,
   adminUpdateStudentAccount,
   adminUpdateStudentExamScores,
+  adminUpdateStudentRoadmapProblem,
   adminFetchLatestSubmissions,
   adminFetchAllSubmissionsSnapshot,
   adminRevokeSubmissionsAndRecalculate,
   adminDeleteSubmission,
+  adminDeleteSubmissionsAndRecalculateMulti,
   adminDeleteStudentData,
   adminFetchAiAudits,
   adminSaveAiAuditRecord,
   adminUpdateAiAuditReview,
+  adminZeroAiAudit,
+  adminBulkZeroAiAudits,
+  sendWorldChatMessage,
   fetchPrivateSubmissionCode,
   computeCodeSha256Hex,
   getQuotaStats,
   getFirestoreAuditLog,
   getCacheInventory,
   clearClientCaches,
-} from './firebase-client.js?v=20261231i';
+} from './firebase-client.js?v=20270101c';
 import {
   analyzeSubmissionForAI,
   estimateMinPlausibleCodingSec,
   formatSecBrief,
   getAiRiskMeta,
-} from './ai-detector.js?v=20261230b';
+} from './ai-detector.js?v=20270101c';
+import {
+  COMPETITIVE_OUTFITS,
+  COMPETITIVE_TITLES,
+  COMPETITIVE_BANNERS,
+  parseAvatarColorMeta,
+  packAvatarColorMeta,
+  renderVipTitlePillHtml,
+} from './rank-showcase.js?v=20270101c';
+import {
+  parseSubmissionScoreMode,
+  formatSolveDuration,
+} from './contests-catalog.js?v=20270101c';
+import { renderBrandEmblemSvg } from './brand-assets.js?v=20270101c';
 
 const CRM_STATUS_META = {
   excellent: { label: '⭐ Xuất sắc', cls: 'adm-st-excellent' },
@@ -138,6 +156,7 @@ const adminState = {
   subsFilterKind: 'ALL',
   subsFilterProb: '',
   subsFilterVerdict: 'ALL',
+  selectedSubIds: new Set(),
 
   // Group editor state
   editingGroupId: null,
@@ -153,6 +172,7 @@ const adminState = {
   aiSort: 'score_desc',    // 'score_desc' | 'latest'
   aiThreshold: 60,
   aiBatchScanning: false,
+  selectedAiIds: new Set(),
   aiSandboxCode: '',
   aiSandboxScenario: 'static', // 'static' | 'fast_paste_15s' | 'devcpp_300s' | 'manual_typing'
   aiSandboxResult: null,
@@ -545,18 +565,20 @@ function renderAdminShell() {
       <div class="adm-topbar">
         <div class="adm-topbar-left">
           <div class="adm-title-row">
-            <h1 class="adm-main-title">🎓 Trung Tâm Quản Trị HSG·OJ</h1>
+            ${renderBrandEmblemSvg(30)}
+            <h1 class="adm-main-title">Trung Tâm Quản Trị HSG·OJ VIP</h1>
             <span class="quota-pill" title="Tổng số Firestore reads trong phiên hiện tại">🔥 ${qStats.firestoreReads} Firestore reads</span>
             <span class="adm-pill-saved" title="Số Firestore reads ước tính tiết kiệm được nhờ RTDB & Cache">💰 Tiết kiệm ~${qStats.estimatedReadsSaved} reads</span>
             ${crmBadge}
           </div>
           <div class="adm-subtitle">
             Quản lý chi tiết <strong>${nonAdminStudents.length}</strong> học sinh (${students.length - nonAdminStudents.length} admin) ·
-            Dữ liệu danh sách &amp; phân tích chạy hoàn toàn trên <strong>RTDB + Cache đa tầng</strong> ·
+            Tùy chỉnh bài &amp; điểm · Xóa HS / bài nộp / bài AI · Cấp Danh hiệu &amp; Banner VIP ·
             Cache: ${fmtCacheAge(inv.rtdbRoster.ts)}
           </div>
         </div>
         <div class="adm-topbar-actions">
+          <button type="button" id="btnAdmBroadcast" class="btn btn-sm btn-primary" title="Gửi thông báo chính thức của Giáo viên lên Kênh Chat Thế Giới">📢 Thông báo lớp</button>
           <button type="button" id="btnAdmRefreshRtdb" class="btn btn-sm btn-soft" title="Tải lại toàn bộ dữ liệu học sinh từ RTDB (0 Firestore reads)">
             🔄 Làm mới RTDB <span style="opacity:0.75;">(0 FS)</span>
           </button>
@@ -587,6 +609,28 @@ function renderAdminShell() {
       adminState.activeTab = btn.dataset.admTab;
       renderAdminShell();
     });
+  });
+
+  $('btnAdmBroadcast')?.addEventListener('click', async () => {
+    const text = prompt('📢 Nhập nội dung Thông báo Giáo viên gửi lên Kênh Chat Thế Giới:', '📢 [THÔNG BÁO GIÁO VIÊN] ');
+    if (!text || !text.trim()) return;
+    const me = ctx.state.user;
+    if (!me) return;
+    try {
+      const myStats = ctx.getMyTotalStats ? ctx.getMyTotalStats() : { totalPoints: 0, solvedCount: 0, avatarColor: '#2563eb' };
+      await sendWorldChatMessage({
+        uid: me.uid,
+        username: me.username,
+        displayName: ctx.state.myPublicProfile?.displayName || me.displayName || me.username,
+        avatarColor: myStats.avatarColor || '#2563eb',
+        totalPoints: myStats.totalPoints || 0,
+        solvedCount: myStats.solvedCount || 0,
+        role: 'admin',
+      }, { text: text.trim() });
+      ctx.showToast('📢 Đã gửi thông báo chính thức lên Kênh Chat Thế Giới!', 'ok', 2500);
+    } catch (err) {
+      ctx.showToast('⚠ Lỗi gửi thông báo: ' + err.message, 'warn', 3000);
+    }
   });
 
   $('btnAdmRefreshRtdb')?.addEventListener('click', async () => {
@@ -825,6 +869,7 @@ function renderStudentsTab(host, students) {
             <button type="button" id="btnBulkApplyStatus" class="btn btn-sm btn-soft">Áp dụng</button>
             <button type="button" id="btnBulkUnlock" class="btn btn-sm btn-success">🔓 Mở đáp án</button>
             <button type="button" id="btnBulkLock" class="btn btn-sm btn-danger">🔒 Khóa đáp án</button>
+            <button type="button" id="btnBulkDeleteStudents" class="btn btn-sm btn-danger" title="Xóa vĩnh viễn các học sinh đã chọn cùng toàn bộ bài nộp">🗑 Xóa HS đã chọn</button>
             <button type="button" id="btnBulkExport" class="btn btn-sm">📥 CSV đã chọn</button>
           </div>
         </div>` : ''}
@@ -873,6 +918,7 @@ function renderStudentsTab(host, students) {
                         </div>
                         <div class="adm-stu-meta-line">
                           <span class="rank-title-pill ${s.rankInfo.cls}" style="font-size:10px;padding:1px 6px;">${s.rankInfo.label}</span>
+                          ${renderVipTitlePillHtml(s, s.rankInfo, { compact: true, isAdmin: s.role === 'admin' })}
                           ${s.school ? `<span>🏫 ${esc(s.school)}</span>` : ''}
                           ${s.tags.slice(0, 2).map(t => `<span class="adm-mini-tag">${esc(t)}</span>`).join('')}
                           ${s.tags.length > 2 ? `<span class="adm-mini-tag">+${s.tags.length - 2}</span>` : ''}
@@ -913,9 +959,12 @@ function renderStudentsTab(host, students) {
                   </td>
                   <td class="tc">${unlockBadge}</td>
                   <td class="tc">
-                    <div style="display:flex;gap:5px;justify-content:center;">
-                      <button type="button" class="btn btn-sm btn-primary" data-inspect-uid="${esc(s.uid)}">🔍 Chi tiết</button>
+                    <div style="display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;">
+                      <button type="button" class="btn btn-sm btn-primary" data-inspect-uid="${esc(s.uid)}" title="Tùy chỉnh bài tập, điểm số, danh hiệu &amp; chi tiết HS">🔍 Chi tiết</button>
                       <a href="#/profile/${encodeURIComponent(s.username)}" class="btn btn-sm btn-soft" title="Mở trang Hồ sơ công khai">👤</a>
+                      ${(s.uid !== ROOT_ADMIN_UID && s.uid !== ctx.state.user?.uid)
+                        ? `<button type="button" class="btn btn-sm btn-danger" data-quick-del-stu="${esc(s.uid)}" data-stu-user="${esc(s.username)}" title="Xóa học sinh này &amp; toàn bộ bài nộp">🗑</button>`
+                        : ''}
                     </div>
                   </td>
                 </tr>`;
@@ -1082,6 +1131,50 @@ function renderStudentsTab(host, students) {
     const chosen = students.filter(s => adminState.selectedUids.has(s.uid));
     exportStudentsCsv(chosen, `HSGOJ_NhomDaChon_${chosen.length}HS.csv`);
     ctx.showToast(`📥 Đã xuất ${chosen.length} học sinh đã chọn!`, 'ok', 2000);
+  });
+  $('btnBulkDeleteStudents')?.addEventListener('click', async () => {
+    const targets = students.filter(s => adminState.selectedUids.has(s.uid) && s.uid !== ROOT_ADMIN_UID && s.uid !== ctx.state.user?.uid);
+    if (!targets.length) {
+      ctx.showToast('⚠ Không có học sinh hợp lệ để xóa (không thể xóa Admin gốc / chính bạn).', 'warn', 2600);
+      return;
+    }
+    if (!confirm(`⚠ XÓA VĨNH VIỄN ${targets.length} học sinh (${targets.map(x => '@' + x.username).join(', ')}) cùng toàn bộ điểm BXH & bài nộp của họ?`)) return;
+    let ok = 0;
+    for (const s of targets) {
+      try {
+        await adminDeleteStudentData(s.uid, { deleteSubmissions: true });
+        adminState.rosterRaw = adminState.rosterRaw.filter(x => x.uid !== s.uid);
+        adminState.fsUsersMap.delete(s.uid);
+        adminState.profilesMap?.delete(s.uid);
+        adminState.subsItems = adminState.subsItems.filter(x => x.uid !== s.uid);
+        ok++;
+      } catch (_) {}
+    }
+    adminState.selectedUids.clear();
+    ctx.showToast(`🗑 Đã xóa vĩnh viễn ${ok}/${targets.length} học sinh cùng toàn bộ bài nộp!`, 'ok', 2800);
+    renderAdminShell();
+  });
+
+  host.querySelectorAll('[data-quick-del-stu]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const uid = btn.dataset.quickDelStu;
+      const uname = btn.dataset.stuUser || '';
+      if (!confirm(`⚠ Xóa vĩnh viễn học sinh @${uname} (hồ sơ, điểm BXH, bài nộp & nhật ký AI)?`)) return;
+      btn.disabled = true;
+      try {
+        const res = await adminDeleteStudentData(uid, { deleteSubmissions: true });
+        adminState.rosterRaw = adminState.rosterRaw.filter(x => x.uid !== uid);
+        adminState.fsUsersMap.delete(uid);
+        adminState.profilesMap?.delete(uid);
+        adminState.subsItems = adminState.subsItems.filter(x => x.uid !== uid);
+        ctx.showToast(`🗑 Đã xóa học sinh @${uname} (và ${res.deletedSubs || 0} bài nộp)!`, 'info', 2600);
+        renderAdminShell();
+      } catch (err) {
+        ctx.showToast('⚠ Lỗi xóa học sinh: ' + err.message, 'warn', 3000);
+        btn.disabled = false;
+      }
+    });
   });
 
   // Quick inline unlock toggle (0 Firestore reads!)
@@ -1689,6 +1782,32 @@ function renderInspRoadmapTab(body, stu, pub) {
       </div>
     </div>
 
+    <div class="card" style="margin:0 0 14px 0;padding:14px 16px;border:1.5px solid var(--primary);">
+      <h3 class="card-title" style="font-size:14px;margin:0 0 8px 0;">✏ Tùy Chỉnh Bài Tập Lộ Trình Cho Học Sinh (Cộng/Sửa/Gỡ Bài &amp; Tự Tính BXH)</h3>
+      <div style="display:grid;grid-template-columns:minmax(160px,1.5fr) 105px 120px auto auto;gap:8px;align-items:end;">
+        <div class="form-group" style="margin:0;">
+          <label>Mã bài hoặc Alias (vd: B01_01, LATSANHN26)</label>
+          <input id="inspRmEditCode" class="input mono" placeholder="B01_01 hoặc CHONCAM..." />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>Điểm tùy chỉnh</label>
+          <input id="inspRmEditScore" class="input mono" type="number" min="0" max="100" step="1" value="100" />
+        </div>
+        <div class="form-group" style="margin:0;">
+          <label>Trạng thái</label>
+          <select id="inspRmEditDone" class="select" style="width:100%;">
+            <option value="1">✓ AC 100%</option>
+            <option value="0">◐ Điểm một phần</option>
+          </select>
+        </div>
+        <button type="button" id="btnInspRmSaveProb" class="btn btn-sm btn-primary">💾 Lưu bài này</button>
+        <button type="button" id="btnInspRmRemoveProb" class="btn btn-sm btn-danger" title="Gỡ điểm &amp; trạng thái AC của mã bài này">🗑 Gỡ bài</button>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-muted);margin-top:6px;">
+        Mẹo: Bấm trực tiếp vào dấu <strong>✕</strong> trên bất kỳ thẻ bài nào bên dưới để gỡ nhanh, hoặc nhập mã bài/alias bất kỳ trong kho 1.375 bài Lộ trình để chấm tay cho học sinh.
+      </div>
+    </div>
+
     <div class="card" style="margin:0;padding:14px 16px;">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px;">
         <h3 class="card-title" style="font-size:14px;margin:0;">🏅 Chi tiết bài Lộ trình đã làm (${attempted.length})</h3>
@@ -1710,14 +1829,81 @@ function renderInspRoadmapTab(body, stu, pub) {
             const maxP = Number(a.meta?.points || 100);
             const dc = a.meta?.alias || a.code;
             return `
-            <a href="#/problem/${a.code}" class="solved-chip ${a.done ? '' : 'partial'} adm-prob-jump" title="${esc(a.meta.name || dc)} (${a.chapter.id} · ${a.lesson.id}): ${a.sc.toFixed(a.sc % 1 ? 1 : 0)}/${maxP}đ">
-              ${a.done ? '✓' : '◐'} ${esc(dc)}${!a.done ? ` (${a.sc.toFixed(0)}/${maxP}đ)` : ''}
-            </a>`;
+            <span class="solved-chip ${a.done ? '' : 'partial'}" style="display:inline-flex;align-items:center;gap:5px;" title="${esc(a.meta.name || dc)} (${a.chapter.id} · ${a.lesson.id}): ${a.sc.toFixed(a.sc % 1 ? 1 : 0)}/${maxP}đ">
+              <a href="#/problem/${a.code}" class="adm-prob-jump" style="color:inherit;text-decoration:none;">
+                ${a.done ? '✓' : '◐'} ${esc(dc)}${!a.done ? ` (${a.sc.toFixed(0)}/${maxP}đ)` : ''}
+              </a>
+              <button type="button" class="adm-chip-del" data-insp-rm-del="${esc(a.code)}" title="Gỡ bài ${esc(dc)} khỏi học sinh này">✕</button>
+            </span>`;
           }).join('')}
         </div>
       ` : `<p style="color:var(--text-muted);font-size:13px;margin:0;">Chưa có bài Lộ trình nào khớp bộ lọc.</p>`}
     </div>
   `;
+
+  const resolveRmInputCode = (raw) => {
+    const clean = String(raw || '').trim().toUpperCase();
+    if (!clean) return '';
+    if (ctx.state.roadmapProblemsMap?.has(clean)) return clean;
+    if (ctx.state.aliasToCodeMap?.has(clean)) return ctx.state.aliasToCodeMap.get(clean);
+    return clean;
+  };
+
+  $('btnInspRmSaveProb')?.addEventListener('click', async () => {
+    const code = resolveRmInputCode($('inspRmEditCode')?.value);
+    const entry = ctx.state.roadmapProblemsMap?.get(code);
+    if (!entry) {
+      ctx.showToast(`⚠ Không tìm thấy bài Lộ trình "${code}". Kiểm tra lại mã B01_01 hoặc Alias!`, 'warn', 2800);
+      return;
+    }
+    const maxP = Number(entry.meta?.points || 100);
+    const done = $('inspRmEditDone')?.value === '1';
+    const rawSc = Number($('inspRmEditScore')?.value);
+    const score = done ? maxP : Math.min(maxP, Math.max(0, Number.isFinite(rawSc) ? rawSc : maxP));
+    const btn = $('btnInspRmSaveProb');
+    btn.disabled = true;
+    try {
+      const updated = await adminUpdateStudentRoadmapProblem(stu.uid, code, { score, maxPoints: maxP, done });
+      adminState.inspectProfile = updated;
+      ctx.showToast(`✅ Đã cập nhật bài ${entry.meta?.alias || code} (${score}/${maxP}đ) cho @${stu.username}!`, 'ok', 2400);
+      renderAdminShell();
+    } catch (err) {
+      ctx.showToast('⚠ Lỗi tùy chỉnh bài: ' + err.message, 'warn', 3000);
+      btn.disabled = false;
+    }
+  });
+
+  $('btnInspRmRemoveProb')?.addEventListener('click', async () => {
+    const code = resolveRmInputCode($('inspRmEditCode')?.value);
+    if (!code) return;
+    if (!confirm(`Gỡ kết quả bài ${code} khỏi hồ sơ @${stu.username} và tính lại BXH?`)) return;
+    try {
+      const updated = await adminUpdateStudentRoadmapProblem(stu.uid, code, { removeEntry: true });
+      adminState.inspectProfile = updated;
+      ctx.showToast(`🗑 Đã gỡ bài ${code} khỏi @${stu.username}!`, 'info', 2200);
+      renderAdminShell();
+    } catch (err) {
+      ctx.showToast('⚠ Lỗi gỡ bài: ' + err.message, 'warn', 2800);
+    }
+  });
+
+  body.querySelectorAll('[data-insp-rm-del]').forEach(btn => {
+    btn.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      const code = btn.dataset.inspRmDel;
+      if (!confirm(`Gỡ bài ${code} khỏi @${stu.username} và tính lại tổng điểm?`)) return;
+      btn.disabled = true;
+      try {
+        const updated = await adminUpdateStudentRoadmapProblem(stu.uid, code, { removeEntry: true });
+        adminState.inspectProfile = updated;
+        ctx.showToast(`🗑 Đã gỡ bài ${code} & cập nhật BXH!`, 'info', 2000);
+        renderAdminShell();
+      } catch (err) {
+        ctx.showToast('⚠ Lỗi: ' + err.message, 'warn', 2600);
+        btn.disabled = false;
+      }
+    });
+  });
 
   body.querySelectorAll('.adm-prob-jump').forEach(a => a.addEventListener('click', closeStudentInspector));
   $('inspRmChSel')?.addEventListener('change', (e) => { adminState.inspectRmChapter = e.target.value; renderInspRoadmapTab(body, stu, pub); });
@@ -1761,11 +1947,12 @@ function renderInspSubsTab(body, stu, subs) {
     <div class="table-scroll-wrap">
       <table class="oj-table">
         <thead>
-          <tr><th>Mã nộp</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">🤖 AI %</th><th>Thời điểm</th><th class="tc">Thao tác</th></tr>
+          <tr><th>Mã nộp</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm · Hệ số</th><th class="tc">⏱ Làm</th><th class="tc">🤖 AI %</th><th>Thời điểm</th><th class="tc">Thao tác</th></tr>
         </thead>
         <tbody>
           ${filtered.length ? filtered.map(s => {
             const audit = adminState.aiAuditsMap.get(s.id);
+            const sm = parseSubmissionScoreMode(s.scoreMode);
             const aiCell = audit
               ? (() => {
                   const rm = getAiRiskMeta(audit.aiScore);
@@ -1780,14 +1967,18 @@ function renderInspSubsTab(body, stu, subs) {
                 <span style="font-size:11px;color:var(--text-muted);margin-left:4px;">${esc(s.examId)}</span>
               </td>
               <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-              <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(0)}</strong></td>
-              <td class="tc mono">${s.acTests}/${s.totalTests}</td>
+              <td class="tc mono">
+                <strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(0)}</strong>
+                ${sm.multiplier > 1 ? `<span class="cm-mult-pill ${sm.mode.badgeCls}">×${sm.multiplier}</span>` : ''}
+              </td>
+              <td class="tc mono" style="font-size:11.5px;">${formatSolveDuration(sm.solveSec)}</td>
               <td class="tc">${aiCell}</td>
               <td style="font-size:11.8px;color:var(--text-muted);">${fmtDateTime(s.createdAt)}</td>
               <td class="tc">
-                <div style="display:flex;gap:4px;justify-content:center;">
+                <div style="display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;">
                   <button type="button" class="btn btn-sm btn-soft" data-insp-view-code="${esc(s.id)}">👁 Code</button>
-                  <button type="button" class="btn btn-sm btn-danger" data-insp-del-sub="${esc(s.id)}" title="Xóa bài nộp này">🗑</button>
+                  ${audit && Number(audit.aiScore || 0) > 0 ? `<button type="button" class="btn btn-sm" style="color:var(--success);" data-insp-zero-ai="${esc(s.id)}" title="Đặt AI = 0% (Duyệt sạch)">0%</button>` : ''}
+                  <button type="button" class="btn btn-sm btn-danger" data-insp-del-sub="${esc(s.id)}" title="Xóa bài nộp &amp; tính lại điểm BXH">🗑</button>
                 </div>
               </td>
             </tr>`;
@@ -1827,17 +2018,30 @@ function renderInspSubsTab(body, stu, subs) {
     });
   });
 
+  body.querySelectorAll('[data-insp-zero-ai]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sid = btn.dataset.inspZeroAi;
+      btn.disabled = true;
+      await adminZeroAiAudit(sid, 'Giáo viên duyệt sạch từ hồ sơ HS (AI = 0%)');
+      const cur = adminState.aiAuditsMap.get(sid);
+      if (cur) { cur.aiScore = 0; cur.staticScore = 0; cur.behaviorScore = 0; cur.riskLevel = 'clean'; cur.reviewStatus = 'cleared'; }
+      ctx.showToast(`🟢 Đã đặt AI = 0% cho bài ${sid}!`, 'ok', 1800);
+      renderInspSubsTab(body, stu, subs);
+    });
+  });
+
   body.querySelectorAll('[data-insp-del-sub]').forEach(btn => {
     btn.addEventListener('click', async () => {
       const subId = btn.dataset.inspDelSub;
-      if (!confirm(`Xóa vĩnh viễn bài nộp ${subId} khỏi RTDB & Firestore?`)) return;
+      if (!confirm(`Xóa vĩnh viễn bài nộp ${subId} và tự động tính lại điểm BXH của @${stu.username}?`)) return;
       btn.disabled = true;
       try {
-        await adminDeleteSubmission(subId);
+        const updated = await adminRevokeSubmissionsAndRecalculate(stu.uid, [subId], buildProbMaxPointsMap(ctx));
+        adminState.inspectProfile = updated;
         adminState.inspectSubs = adminState.inspectSubs.filter(x => x.id !== subId);
         adminState.subsItems = adminState.subsItems.filter(x => x.id !== subId);
-        ctx.showToast(`🗑 Đã xóa bài nộp ${subId}`, 'info', 2000);
-        renderInspSubsTab(body, stu, adminState.inspectSubs);
+        ctx.showToast(`🗑 Đã xóa bài nộp ${subId} & tính lại điểm (${updated.totalPoints}đ)`, 'info', 2200);
+        renderAdminShell();
       } catch (err) {
         ctx.showToast('⚠ Lỗi xóa bài nộp: ' + err.message, 'warn', 2800);
         btn.disabled = false;
@@ -1908,8 +2112,33 @@ function renderInspSecurityTab(body, stu, pub) {
             <option value="0" ${stu.unlockedByKey !== true ? 'selected' : ''}>🔒 Theo cấu hình khóa chung</option>
           </select>
         </div>
+        ${(() => {
+          const avm = parseAvatarColorMeta(pub.avatarColor || stu.avatarColor, stu.username);
+          return `
+            <div class="form-group" style="margin:0;">
+              <label>👑 Cấp Danh Hiệu Chat &amp; BXH</label>
+              <select id="accVipTitle" class="select" style="width:100%;">
+                <option value="">(Tự động theo bậc Rank)</option>
+                ${COMPETITIVE_TITLES.map(t => `<option value="${t.id}" ${avm.titleId === t.id ? 'selected' : ''}>${t.icon} ${esc(t.name)} (${t.rarity})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>🎨 Cấp Banner VIP</label>
+              <select id="accVipBanner" class="select" style="width:100%;">
+                <option value="">(Tự động theo bậc Rank)</option>
+                ${COMPETITIVE_BANNERS.map(b => `<option value="${b.id}" ${avm.bannerId === b.id ? 'selected' : ''}>${b.icon} ${esc(b.name)} (${b.rarity})</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-group" style="margin:0;">
+              <label>🛡 Cấp Chiến Giáp Avatar</label>
+              <select id="accVipOutfit" class="select" style="width:100%;">
+                <option value="">(Tự động theo bậc Rank)</option>
+                ${COMPETITIVE_OUTFITS.map(o => `<option value="${o.id}" ${avm.outfitId === o.id ? 'selected' : ''}>${esc(o.name)} (${o.rarity})</option>`).join('')}
+              </select>
+            </div>`;
+        })()}
         <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px;">
-          <button type="submit" id="btnSaveAccForm" class="btn btn-primary btn-sm">💾 Lưu thay đổi Tài khoản</button>
+          <button type="submit" id="btnSaveAccForm" class="btn btn-primary btn-sm">💾 Lưu Tài khoản &amp; Danh hiệu VIP</button>
         </div>
       </form>
     </div>
@@ -1949,11 +2178,17 @@ function renderInspSecurityTab(body, stu, pub) {
     const btn = $('btnSaveAccForm');
     btn.disabled = true;
     try {
+      const curAvm = parseAvatarColorMeta(pub.avatarColor || stu.avatarColor, stu.username);
+      const nextOut = $('accVipOutfit')?.value ?? curAvm.outfitId;
+      const nextTitle = $('accVipTitle')?.value ?? curAvm.titleId;
+      const nextBanner = $('accVipBanner')?.value ?? curAvm.bannerId;
+      const packedAv = packAvatarColorMeta(curAvm.color, nextOut, nextTitle, nextBanner);
       const patch = {
         displayName: $('accDisplayName').value,
         school: $('accSchool').value,
         targetGoal: $('accGoal').value,
         unlockedByKey: $('accUnlock').value === '1',
+        avatarColor: packedAv,
       };
       if (!isRoot && !isSelf) patch.role = $('accRole').value;
       await adminUpdateStudentAccount(stu.uid, patch);
@@ -1965,9 +2200,10 @@ function renderInspSecurityTab(body, stu, pub) {
           displayName: patch.displayName,
           school: patch.school,
           targetGoal: patch.targetGoal,
+          avatarColor: packedAv,
         };
       }
-      ctx.showToast('✅ Đã cập nhật thông tin & quyền tài khoản!', 'ok', 2200);
+      ctx.showToast('✅ Đã cập nhật thông tin, quyền hạn & Danh hiệu VIP!', 'ok', 2400);
       renderAdminShell();
     } catch (err) {
       ctx.showToast('⚠ Lỗi cập nhật tài khoản: ' + err.message, 'warn', 3200);
@@ -1985,12 +2221,13 @@ function renderInspSecurityTab(body, stu, pub) {
     const btn = $('btnDeleteStudentData');
     btn.disabled = true;
     try {
-      await adminDeleteStudentData(stu.uid);
+      const res = await adminDeleteStudentData(stu.uid, { deleteSubmissions: true });
       adminState.rosterRaw = adminState.rosterRaw.filter(x => x.uid !== stu.uid);
       adminState.fsUsersMap.delete(stu.uid);
       adminState.profilesMap?.delete(stu.uid);
+      adminState.subsItems = adminState.subsItems.filter(x => x.uid !== stu.uid);
       closeStudentInspector();
-      ctx.showToast(`🗑 Đã xóa dữ liệu học sinh @${stu.username} khỏi hệ thống!`, 'info', 2600);
+      ctx.showToast(`🗑 Đã xóa vĩnh viễn @${stu.username} & ${res.deletedSubs || 0} bài nộp!`, 'info', 2800);
       renderAdminShell();
     } catch (err) {
       ctx.showToast('⚠ Lỗi xóa dữ liệu: ' + err.message, 'warn', 3200);
@@ -2539,14 +2776,30 @@ async function renderAdminSubmissionsTab(host, students) {
         </select>
       </div>
 
+      ${adminState.selectedSubIds.size > 0 ? `
+        <div class="adm-bulk-bar" style="margin-bottom:10px;">
+          <div>
+            <strong>☑ Đã chọn ${adminState.selectedSubIds.size} bài nộp</strong>
+            <button type="button" id="btnAdmSubClearSel" class="btn btn-sm" style="margin-left:8px;padding:2px 8px;">Bỏ chọn</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btnAdmSubBulkZeroAi" class="btn btn-sm btn-success">🟢 Đặt AI = 0% đã chọn</button>
+            <button type="button" id="btnAdmSubBulkDel" class="btn btn-sm btn-danger">🗑 Xóa &amp; Tính lại điểm BXH</button>
+          </div>
+        </div>` : ''}
+
       <div class="table-scroll-wrap">
         <table class="oj-table">
           <thead>
-            <tr><th>Mã nộp</th><th>Học sinh</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm</th><th class="tc">Tests</th><th class="tc">🤖 AI %</th><th>Thời điểm</th><th class="tc">Quản trị</th></tr>
+            <tr>
+              <th class="tc" style="width:34px;"><input type="checkbox" id="admSubSelAll" ${filtered.length > 0 && filtered.every(x => adminState.selectedSubIds.has(x.id)) ? 'checked' : ''} /></th>
+              <th>Học sinh</th><th>Bài</th><th class="tc">Kết quả</th><th class="tc">Điểm · Hệ số</th><th class="tc">⏱ Làm</th><th class="tc">🤖 AI %</th><th>Thời điểm</th><th class="tc">Quản trị</th>
+            </tr>
           </thead>
           <tbody>
             ${filtered.length ? filtered.map(s => {
               const stu = stuByUid.get(s.uid);
+              const sm = parseSubmissionScoreMode(s.scoreMode);
               const audit = adminState.aiAuditsMap.get(s.id);
               const aiCell = audit
                 ? (() => {
@@ -2557,7 +2810,7 @@ async function renderAdminSubmissionsTab(host, students) {
                 : `<button type="button" class="btn btn-sm" style="padding:1px 7px;font-size:11px;" data-adm-scan-ai="${esc(s.id)}" title="Quét phân tích tỉ lệ AI (từ mã nguồn lưu trữ)">🔍 Quét</button>`;
               return `
                 <tr>
-                  <td class="mono" style="font-size:11px;color:var(--text-muted);">${esc(s.id)}</td>
+                  <td class="tc"><input type="checkbox" class="adm-sub-chk" data-sub-chk="${esc(s.id)}" ${adminState.selectedSubIds.has(s.id) ? 'checked' : ''} /></td>
                   <td>
                     <button type="button" class="adm-link-btn" data-sub-inspect-uid="${esc(s.uid)}">
                       <strong>${esc(s.displayName || s.username)}</strong>
@@ -2567,17 +2820,21 @@ async function renderAdminSubmissionsTab(host, students) {
                   </td>
                   <td class="mono">
                     <a href="#/problem/${s.probCode}" style="font-weight:800;">${esc(s.probCode)}</a>
-                    <div style="font-size:11px;color:var(--text-muted);">${esc(s.examId)}</div>
+                    <div style="font-size:11px;color:var(--text-muted);">${esc(s.examId)} · ${s.acTests}/${s.totalTests}</div>
                   </td>
                   <td class="tc"><span class="badge badge-${s.verdict}">${s.verdict}</span></td>
-                  <td class="tc mono"><strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(0)}</strong></td>
-                  <td class="tc mono">${s.acTests}/${s.totalTests}</td>
+                  <td class="tc mono">
+                    <strong>${Number(s.earnedPoints).toFixed(2)}/${Number(s.maxPoints).toFixed(0)}</strong>
+                    ${sm.multiplier > 1 ? `<div><span class="cm-mult-pill ${sm.mode.badgeCls}">×${sm.multiplier}</span></div>` : ''}
+                  </td>
+                  <td class="tc mono" style="font-size:11.5px;">${formatSolveDuration(sm.solveSec)}</td>
                   <td class="tc">${aiCell}</td>
                   <td style="font-size:11.8px;color:var(--text-muted);">${fmtDateTime(s.createdAt)}</td>
                   <td class="tc">
-                    <div style="display:flex;gap:4px;justify-content:center;">
+                    <div style="display:flex;gap:4px;justify-content:center;flex-wrap:nowrap;">
                       <button type="button" class="btn btn-sm btn-soft" data-adm-open-code="${esc(s.id)}">👁 Code</button>
-                      <button type="button" class="btn btn-sm btn-danger" data-adm-del-sub="${esc(s.id)}" title="Xóa bài nộp">🗑</button>
+                      ${audit && Number(audit.aiScore || 0) > 0 ? `<button type="button" class="btn btn-sm" style="color:var(--success);" data-adm-zero-ai="${esc(s.id)}" title="Đặt AI = 0% (Duyệt sạch)">0%</button>` : ''}
+                      <button type="button" class="btn btn-sm btn-danger" data-adm-del-sub="${esc(s.id)}" data-adm-del-uid="${esc(s.uid)}" title="Xóa bài nộp &amp; tính lại điểm BXH">🗑</button>
                     </div>
                   </td>
                 </tr>`;
@@ -2651,14 +2908,67 @@ async function renderAdminSubmissionsTab(host, students) {
       else { b.disabled = false; b.textContent = '🔍 Quét'; }
     });
   });
+  $('admSubSelAll')?.addEventListener('change', (e) => {
+    if (e.target.checked) filtered.forEach(s => adminState.selectedSubIds.add(s.id));
+    else filtered.forEach(s => adminState.selectedSubIds.delete(s.id));
+    renderAdminSubmissionsTab(host, students);
+  });
+  host.querySelectorAll('.adm-sub-chk').forEach(chk => {
+    chk.addEventListener('change', () => {
+      if (chk.checked) adminState.selectedSubIds.add(chk.dataset.subChk);
+      else adminState.selectedSubIds.delete(chk.dataset.subChk);
+      renderAdminSubmissionsTab(host, students);
+    });
+  });
+  $('btnAdmSubClearSel')?.addEventListener('click', () => { adminState.selectedSubIds.clear(); renderAdminSubmissionsTab(host, students); });
+  $('btnAdmSubBulkZeroAi')?.addEventListener('click', async () => {
+    const ids = Array.from(adminState.selectedSubIds);
+    const cnt = await adminBulkZeroAiAudits(ids, 'Giáo viên duyệt sạch hàng loạt (AI = 0%)');
+    for (const sid of ids) {
+      const a = adminState.aiAuditsMap.get(sid);
+      if (a) { a.aiScore = 0; a.staticScore = 0; a.behaviorScore = 0; a.riskLevel = 'clean'; a.reviewStatus = 'cleared'; }
+    }
+    adminState.selectedSubIds.clear();
+    ctx.showToast(`🟢 Đã đặt AI = 0% cho ${cnt} bài nộp!`, 'ok', 2200);
+    renderAdminShell();
+  });
+  $('btnAdmSubBulkDel')?.addEventListener('click', async () => {
+    const targets = adminState.subsItems.filter(s => adminState.selectedSubIds.has(s.id));
+    if (!targets.length) return;
+    if (!confirm(`⚠ Xóa ${targets.length} bài nộp đã chọn và tự động tính lại điểm BXH cho học sinh liên quan?`)) return;
+    const res = await adminDeleteSubmissionsAndRecalculateMulti(targets, buildProbMaxPointsMap(ctx));
+    const delSet = new Set(targets.map(t => t.id));
+    adminState.subsItems = adminState.subsItems.filter(x => !delSet.has(x.id));
+    adminState.selectedSubIds.clear();
+    ctx.showToast(`🗑 Đã xóa ${res.deletedCount} bài nộp & tính lại BXH cho ${res.affectedUsers} học sinh!`, 'ok', 2800);
+    renderAdminShell();
+  });
+  host.querySelectorAll('[data-adm-zero-ai]').forEach(b => {
+    b.addEventListener('click', async () => {
+      const sid = b.dataset.admZeroAi;
+      await adminZeroAiAudit(sid, 'Giáo viên duyệt sạch (AI = 0%)');
+      const a = adminState.aiAuditsMap.get(sid);
+      if (a) { a.aiScore = 0; a.staticScore = 0; a.behaviorScore = 0; a.riskLevel = 'clean'; a.reviewStatus = 'cleared'; }
+      ctx.showToast(`🟢 Đã đặt AI = 0% cho ${sid}!`, 'ok', 1800);
+      renderAdminSubmissionsTab(host, students);
+    });
+  });
   host.querySelectorAll('[data-adm-del-sub]').forEach(b => {
     b.addEventListener('click', async () => {
       const subId = b.dataset.admDelSub;
-      if (!confirm(`Xóa bài nộp ${subId} khỏi hệ thống?`)) return;
-      await adminDeleteSubmission(subId);
-      adminState.subsItems = adminState.subsItems.filter(x => x.id !== subId);
-      ctx.showToast(`🗑 Đã xóa bài nộp ${subId}`, 'info', 1800);
-      renderAdminSubmissionsTab(host, students);
+      const uid = b.dataset.admDelUid || '';
+      if (!confirm(`Xóa bài nộp ${subId} và tự động tính lại điểm BXH của học sinh?`)) return;
+      b.disabled = true;
+      try {
+        if (uid) await adminRevokeSubmissionsAndRecalculate(uid, [subId], buildProbMaxPointsMap(ctx));
+        else await adminDeleteSubmission(subId);
+        adminState.subsItems = adminState.subsItems.filter(x => x.id !== subId);
+        ctx.showToast(`🗑 Đã xóa bài nộp ${subId} & cập nhật BXH!`, 'info', 2000);
+        renderAdminShell();
+      } catch (err) {
+        ctx.showToast('⚠ Lỗi xóa bài nộp: ' + err.message, 'warn', 2600);
+        b.disabled = false;
+      }
     });
   });
 }
@@ -3800,13 +4110,27 @@ async function renderAdminAiGuardTab(host, students) {
           </div>
         </div>
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          ${highCount > 0 ? `<button type="button" id="btnAiPurgeHigh" class="btn btn-sm btn-danger" title="Xóa toàn bộ bài bị đánh dấu AI ≥ 70% (chưa minh oan) &amp; tính lại điểm BXH">🧹 Xóa hết bài AI ≥70% (${highCount})</button>` : ''}
+          <button type="button" id="btnAiZeroAdminAll" class="btn btn-sm btn-success" title="Đặt AI = 0% cho tất cả bài nộp của tài khoản Admin / Giáo viên">👑 Đặt AI=0% bài Admin</button>
           ${unscannedSubs.length > 0 ? `
             <button type="button" id="btnAiBatchScan" class="btn btn-sm btn-primary" ${adminState.aiBatchScanning ? 'disabled' : ''}>
-              ${adminState.aiBatchScanning ? '⏳ Đang quét...' : `🔍 Quét nhanh ${Math.min(15, unscannedSubs.length)} bài cũ chưa phân tích`}
+              ${adminState.aiBatchScanning ? '⏳ Đang quét...' : `🔍 Quét nhanh ${Math.min(15, unscannedSubs.length)} bài cũ`}
             </button>` : ''}
           <button type="button" id="btnAiReload" class="btn btn-sm btn-soft">🔄 Làm mới</button>
         </div>
       </div>
+
+      ${adminState.selectedAiIds.size > 0 ? `
+        <div class="adm-bulk-bar" style="margin-bottom:10px;">
+          <div>
+            <strong>☑ Đã chọn ${adminState.selectedAiIds.size} bản ghi AI</strong>
+            <button type="button" id="btnAiClearSel" class="btn btn-sm" style="margin-left:8px;padding:2px 8px;">Bỏ chọn</button>
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btnAiBulkZero" class="btn btn-sm btn-success">🟢 Đặt AI = 0% đã chọn</button>
+            <button type="button" id="btnAiBulkDel" class="btn btn-sm btn-danger">🗑 Xóa bài nộp &amp; Tính lại BXH</button>
+          </div>
+        </div>` : ''}
 
       <div class="adm-filter-grid" style="margin-bottom:12px;">
         <select id="aiFilterRisk" class="select">
@@ -3835,6 +4159,7 @@ async function renderAdminAiGuardTab(host, students) {
         <table class="oj-table">
           <thead>
             <tr>
+              <th class="tc" style="width:34px;"><input type="checkbox" id="aiSelAllChk" ${filtered.length > 0 && filtered.every(a => adminState.selectedAiIds.has(a.subId)) ? 'checked' : ''} /></th>
               <th>Học sinh</th>
               <th>Bài · KQ</th>
               <th style="min-width:155px;">Tỉ lệ nghi ngờ AI (%)</th>
@@ -3860,6 +4185,7 @@ async function renderAdminAiGuardTab(host, students) {
 
               return `
                 <tr class="${a.aiScore >= 70 && a.reviewStatus !== 'cleared' ? 'ai-row-flagged' : ''}">
+                  <td class="tc"><input type="checkbox" class="adm-ai-chk" data-ai-chk="${esc(a.subId)}" ${adminState.selectedAiIds.has(a.subId) ? 'checked' : ''} /></td>
                   <td>
                     <button type="button" class="adm-link-btn" data-ai-inspect-uid="${esc(a.uid)}">
                       <strong>${esc(a.displayName || a.username)}</strong>
@@ -3891,13 +4217,14 @@ async function renderAdminAiGuardTab(host, students) {
                   <td class="tc">
                     <div style="display:flex;gap:4px;justify-content:center;flex-wrap:wrap;">
                       <button type="button" class="btn btn-sm btn-soft" data-ai-open-sub="${esc(a.subId)}" title="Xem code & báo cáo AI chi tiết">👁 Xem</button>
+                      <button type="button" class="btn btn-sm" style="color:var(--success);font-weight:800;" data-ai-mark="${esc(a.subId)}" data-ai-status="cleared" title="Đặt AI = 0% (Duyệt sạch / Minh oan)">🟢 0%</button>
                       <button type="button" class="btn btn-sm" style="color:var(--danger);" data-ai-mark="${esc(a.subId)}" data-ai-status="confirmed_ai" title="Xác nhận nghi vấn AI">⚠</button>
-                      <button type="button" class="btn btn-sm" style="color:var(--success);" data-ai-mark="${esc(a.subId)}" data-ai-status="cleared" title="Minh oan (Học sinh tự làm)">✅</button>
+                      <button type="button" class="btn btn-sm btn-danger" data-ai-del-sub="${esc(a.subId)}" data-ai-del-uid="${esc(a.uid)}" title="Xóa bài nộp bị AI này &amp; tính lại điểm BXH">🗑</button>
                     </div>
                   </td>
                 </tr>`;
             }).join('') : `
-              <tr><td colspan="6" class="tc" style="padding:26px;color:var(--text-muted);">
+              <tr><td colspan="7" class="tc" style="padding:26px;color:var(--text-muted);">
                 ${totalAudits === 0
                   ? 'Chưa có bài nộp nào được ghi nhận sau khi bật Bộ lọc AI. Khi học sinh nộp bài (hoặc bấm "Quét nhanh bài cũ" ở góc trên), tỉ lệ AI % sẽ hiển thị tại đây!'
                   : 'Không có bản ghi nào khớp bộ lọc hiện tại.'}
@@ -4074,12 +4401,110 @@ async function renderAdminAiGuardTab(host, students) {
       const st = btn.dataset.aiStatus;
       const note = st === 'confirmed_ai'
         ? (prompt('Ghi chú của giáo viên (không bắt buộc):', 'Đã kiểm tra: có dấu hiệu dùng AI') ?? '')
-        : '';
-      await adminUpdateAiAuditReview(sid, { reviewStatus: st, reviewNote: note });
+        : 'Giáo viên duyệt sạch (AI = 0%)';
+      await adminUpdateAiAuditReview(sid, { reviewStatus: st, reviewNote: note, forceZeroAi: st === 'cleared' });
       const cur = adminState.aiAuditsMap.get(sid);
-      if (cur) { cur.reviewStatus = st; cur.reviewNote = note; }
-      ctx.showToast(st === 'confirmed_ai' ? '⚠ Đã đánh dấu Xác nhận AI' : '✅ Đã đánh dấu Minh oan (Hợp lệ)', 'ok', 1800);
+      if (cur) {
+        cur.reviewStatus = st;
+        cur.reviewNote = note;
+        if (st === 'cleared') {
+          cur.aiScore = 0; cur.staticScore = 0; cur.behaviorScore = 0; cur.riskLevel = 'clean';
+          cur.topReasons = '✅ Giáo viên đã xác nhận sạch (AI = 0%)';
+        }
+      }
+      ctx.showToast(st === 'confirmed_ai' ? '⚠ Đã đánh dấu Xác nhận AI' : '🟢 Đã đặt AI = 0% (Duyệt sạch)!', 'ok', 1800);
       renderAdminShell();
+    });
+  });
+
+  $('aiSelAllChk')?.addEventListener('change', (e) => {
+    if (e.target.checked) filtered.forEach(a => adminState.selectedAiIds.add(a.subId));
+    else filtered.forEach(a => adminState.selectedAiIds.delete(a.subId));
+    renderAdminAiGuardTab(host, students);
+  });
+  host.querySelectorAll('.adm-ai-chk').forEach(chk => {
+    chk.addEventListener('change', () => {
+      if (chk.checked) adminState.selectedAiIds.add(chk.dataset.aiChk);
+      else adminState.selectedAiIds.delete(chk.dataset.aiChk);
+      renderAdminAiGuardTab(host, students);
+    });
+  });
+  $('btnAiClearSel')?.addEventListener('click', () => { adminState.selectedAiIds.clear(); renderAdminAiGuardTab(host, students); });
+
+  $('btnAiBulkZero')?.addEventListener('click', async () => {
+    const ids = Array.from(adminState.selectedAiIds);
+    const cnt = await adminBulkZeroAiAudits(ids, 'Giáo viên duyệt sạch hàng loạt (AI = 0%)');
+    for (const sid of ids) {
+      const a = adminState.aiAuditsMap.get(sid);
+      if (a) { a.aiScore = 0; a.staticScore = 0; a.behaviorScore = 0; a.riskLevel = 'clean'; a.reviewStatus = 'cleared'; a.topReasons = '✅ Giáo viên đã xác nhận sạch (AI = 0%)'; }
+    }
+    adminState.selectedAiIds.clear();
+    ctx.showToast(`🟢 Đã đặt AI = 0% cho ${cnt} bài nộp!`, 'ok', 2200);
+    renderAdminShell();
+  });
+
+  $('btnAiZeroAdminAll')?.addEventListener('click', async () => {
+    const adminUids = new Set(students.filter(s => s.role === 'admin' || s.uid === ROOT_ADMIN_UID).map(s => s.uid));
+    if (ctx.state.user?.uid) adminUids.add(ctx.state.user.uid);
+    const targets = allAudits.filter(a => adminUids.has(a.uid) && (Number(a.aiScore || 0) > 0 || a.reviewStatus !== 'cleared'));
+    if (!targets.length) {
+      ctx.showToast('✅ Tất cả bài nộp của Admin đã ở mức AI = 0%!', 'ok', 2000);
+      return;
+    }
+    const cnt = await adminBulkZeroAiAudits(targets.map(a => a.subId), 'Miễn kiểm AI — Bài nộp Quản trị viên (0%)');
+    for (const a of targets) {
+      a.aiScore = 0; a.staticScore = 0; a.behaviorScore = 0; a.riskLevel = 'clean'; a.reviewStatus = 'cleared';
+      a.topReasons = '👑 Miễn kiểm AI — Bài nộp Quản trị viên (0%)';
+    }
+    ctx.showToast(`👑 Đã đặt AI = 0% cho toàn bộ ${cnt} bài nộp của Admin!`, 'ok', 2400);
+    renderAdminShell();
+  });
+
+  $('btnAiBulkDel')?.addEventListener('click', async () => {
+    const targets = Array.from(adminState.selectedAiIds).map(sid => adminState.aiAuditsMap.get(sid)).filter(Boolean);
+    if (!targets.length) return;
+    if (!confirm(`⚠ Xóa vĩnh viễn ${targets.length} bài nộp bị AI đã chọn & tự động tính lại điểm BXH cho học sinh?`)) return;
+    const res = await adminDeleteSubmissionsAndRecalculateMulti(targets, buildProbMaxPointsMap(ctx));
+    for (const t of targets) {
+      adminState.aiAuditsMap.delete(t.subId);
+      adminState.subsItems = adminState.subsItems.filter(x => x.id !== t.subId);
+    }
+    adminState.selectedAiIds.clear();
+    ctx.showToast(`🗑 Đã xóa ${res.deletedCount} bài bị AI & tính lại BXH cho ${res.affectedUsers} học sinh!`, 'ok', 2800);
+    renderAdminShell();
+  });
+
+  $('btnAiPurgeHigh')?.addEventListener('click', async () => {
+    const targets = allAudits.filter(a => Number(a.aiScore || 0) >= 70 && a.reviewStatus !== 'cleared');
+    if (!targets.length) return;
+    if (!confirm(`🧹 XÓA TOÀN BỘ ${targets.length} bài nộp bị cảnh báo AI ≥ 70% (chưa minh oan) & tự động tính lại điểm BXH cho các học sinh liên quan?`)) return;
+    const res = await adminDeleteSubmissionsAndRecalculateMulti(targets, buildProbMaxPointsMap(ctx));
+    for (const t of targets) {
+      adminState.aiAuditsMap.delete(t.subId);
+      adminState.subsItems = adminState.subsItems.filter(x => x.id !== t.subId);
+    }
+    adminState.selectedAiIds.clear();
+    ctx.showToast(`🧹 Đã dọn sạch ${res.deletedCount} bài bị AI ≥ 70% & tính lại điểm cho ${res.affectedUsers} học sinh!`, 'ok', 3200);
+    renderAdminShell();
+  });
+
+  host.querySelectorAll('[data-ai-del-sub]').forEach(btn => {
+    btn.addEventListener('click', async () => {
+      const sid = btn.dataset.aiDelSub;
+      const uid = btn.dataset.aiDelUid || '';
+      if (!confirm(`Xóa vĩnh viễn bài bị AI (${sid}) và tính lại điểm BXH của học sinh?`)) return;
+      btn.disabled = true;
+      try {
+        if (uid) await adminRevokeSubmissionsAndRecalculate(uid, [sid], buildProbMaxPointsMap(ctx));
+        else await adminDeleteSubmission(sid);
+        adminState.aiAuditsMap.delete(sid);
+        adminState.subsItems = adminState.subsItems.filter(x => x.id !== sid);
+        ctx.showToast(`🗑 Đã xóa bài bị AI (${sid}) & tính lại BXH!`, 'info', 2200);
+        renderAdminShell();
+      } catch (err) {
+        ctx.showToast('⚠ Lỗi xóa bài: ' + err.message, 'warn', 2800);
+        btn.disabled = false;
+      }
     });
   });
 

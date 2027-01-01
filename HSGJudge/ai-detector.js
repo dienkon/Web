@@ -1,21 +1,25 @@
 // ============================================================================
-//  HSG·OJ — Multi-Layer Anti-AI Cheating Detection Engine v2 (C++17)
-//  - NEVER blocks student submissions; silently computes an AI probability
-//    percentage (0–100%) + explainable signal breakdown for Admins ONLY.
-//  - Layer 1: Precision Away-Time vs Code-Length Behavioral Telemetry
-//      * Measures exact duration between leaving tab (blur/hidden) and
-//        returning to paste (awaySec), compared against minimum plausible
-//        human C++ coding time for that exact code size & line count.
-//      * Fairly distinguishes legitimate external IDE coders (Dev-C++ /
-//        VS Code users who leave for 4–15 min and paste natural HSG code)
-//        from rapid AI copy-pasters (leave 12–30s and paste 40+ lines!).
-//      * Detects rapid full-file replacement loops (WA -> AI fix -> paste).
-//      * Excludes internal copy-paste, starter template, and built-in snippets.
-//  - Layer 2: Deep C++17 Static Stylometry & Cross-Verification Guardrails
-//      * English/Vietnamese LLM comments, enterprise naming, modular headers,
-//        LLM C++ idioms, mechanical formatting, VN HSG human mitigators,
-//        short-code damping, and multi-signal cross-verification before >=70%.
-//  - Layer 3: Normalized AST-Token Structural Fingerprinting (Clone Detection).
+//  HSG·OJ — Fair Multi-Layer Anti-AI Detection Engine v3.0 (C++17)
+//  - NEVER blocks student submissions; silently computes an accurate AI
+//    probability (0–100%) + explainable breakdown for Admins ONLY.
+//  - Key v3.0 Accuracy & Anti-False-Positive Upgrades:
+//      1. Cumulative Away-Window Physics: uses MAX(lastAway, recent20mAway)
+//         so a student coding 10 min in Dev-C++, coming back to read the
+//         statement, then alt-tabbing 3s to Ctrl+C & Ctrl+V is NEVER falsely
+//         accused of "coding in 3 seconds"!
+//      2. Rolling Internal-Clipboard Ring Buffer + Whitespace-Normalized
+//         Matching + Snapshot/Draft Awareness: copying/moving/pasting your own
+//         code, formatting (Clang/AStyle), Undo/Redo, IME input, snippets, or
+//         templates are NEVER misclassified as external AI paste!
+//      3. Fair Offline-IDE Protection: pasting natural Vietnamese HSG code
+//         written offline (from PDF / Dev-C++ / VS Code) without strong LLM
+//         stylometry stays Clean/Low (<= 26%) instead of firing false reds.
+//      4. Calibrated C++17 Static Stylometry: removed noisy false-positive
+//         traps (ios_base::sync_with_stdio + cin.tie(NULL), auto-formatter
+//         spacing uniformity, standalone void solve() / if (n == 0)).
+//      5. Admin / Teacher Zero-Flag Exemption: Admin submissions & Admin-cleared
+//         reviews cleanly report 0% AI ("Đã duyệt sạch / Admin").
+//      6. Normalized AST-Token Structural Fingerprinting (Clone Detection).
 // ============================================================================
 
 const CPP_KEYWORDS = new Set([
@@ -75,16 +79,20 @@ const AI_VI_COMMENT_PATTERNS = [
 ];
 
 const HUMAN_HSG_IDIOM_PATTERNS = [
-  /^\s*#define\s+(?:ll|pb|fi|se|mp|pii|pll|all|sz|FOR|FORD|REP|el|endl)\b/m,
-  /^\s*typedef\s+long\s+long\s+ll\s*;/m,
-  /^\s*(?:const\s+int|int)\s+(?:maxn|maxN|MAXN|NMAX|oo)\s*=\s*/m,
-  /\bfreopen\s*\(\s*"[^"]+\.INP"\s*,\s*"r"\s*,\s*stdin\s*\)/i,
-  /\b(?:kq|dem|tong|gtln|gtnn|luu|nhap|xuat|kt|ktra|snt|ucln|bcnn|dapan)\b/,
-  /^\s*\/\/\s*(?:cout|cerr|printf|for|if|while)\b/m,
+  /^\s*#define\s+(?:ll|pb|fi|se|mp|pii|pll|all|sz|FOR|FORD|REP|el|endl|int|f0|f1)\b/m,
+  /^\s*(?:typedef\s+long\s+long\s+ll|using\s+ll\s*=\s*long\s+long)\s*;/m,
+  /^\s*(?:const\s+(?:int|long\s+long|ll)|int)\s+(?:maxn|maxN|MAXN|NMAX|oo|INF|MOD)\s*=\s*/m,
+  /\bfreopen\s*\(\s*"[^"]+\.(?:INP|OUT)"\s*,\s*"[rw]"\s*,\s*std(?:in|out)\s*\)/i,
+  /\b(?:kq|dem|tong|gtln|gtnn|luu|nhap|xuat|kt|ktra|snt|ucln|bcnn|dapan|mang|day|tinh|xuli|xuly)\b/i,
+  /^\s*\/\/\s*(?:cout|cerr|printf|for|if|while|freopen)\b/m,
 ];
 
 function clamp(v, lo, hi) {
   return Math.min(hi, Math.max(lo, v));
+}
+
+function normalizeForInternalMatch(str) {
+  return String(str || '').replace(/\r\n?/g, '\n').replace(/[ \t]+/g, ' ').trim();
 }
 
 export function formatSecBrief(secRaw) {
@@ -96,13 +104,12 @@ export function formatSecBrief(secRaw) {
 }
 
 // Minimum plausible time (seconds) for a strong HSG student to write & test a C++ block
-// from scratch (even in an external IDE like Dev-C++ or VS Code).
 export function estimateMinPlausibleCodingSec(nonWsCodeChars, nonEmptyLines) {
   const chars = Math.max(0, Number(nonWsCodeChars) || 0);
   const lines = Math.max(0, Number(nonEmptyLines) || 0);
-  if (chars < 40) return 8;
-  // Strong human CP coder averages ~3.5–4.5 non-whitespace C++ chars/sec + ~0.85s thinking per line
-  return Math.max(14, Math.round(chars / 4.4 + lines * 0.85));
+  if (chars < 50) return 10;
+  // Strong human CP coder averages ~4.5–5.5 non-ws chars/sec + ~0.75s thinking per line
+  return Math.max(15, Math.round(chars / 5.0 + lines * 0.75));
 }
 
 function measureNonWsCode(rawText) {
@@ -129,9 +136,60 @@ export function getAiRiskMeta(scoreRaw) {
   return { score, level: 'clean', label: 'An toàn / Tự code', shortLabel: 'An toàn', icon: '🟢', cls: 'ai-risk-clean', color: '#16a34a' };
 }
 
+// Create a clean 0% AI audit record for Admin / Teacher submissions or manually zeroed reviews
+export function createAdminExemptAiAudit(rawCode = '', reason = '👑 Bài nộp của Quản trị viên / Giáo viên (Miễn kiểm AI · 0%)') {
+  const code = String(rawCode || '').replace(/\r\n?/g, '\n');
+  const lines = code.split('\n');
+  const nonEmptyLines = lines.filter(l => l.trim().length > 0);
+  const clean = stripCppCommentsAndStrings(code);
+  const activeCodeLines = clean.split('\n').filter(l => l.trim().length > 0);
+  return {
+    score: 0,
+    riskLevel: 'clean',
+    riskLabel: 'An toàn / Admin',
+    staticScore: 0,
+    behaviorScore: 0,
+    confidence: 'high',
+    source: 'hybrid',
+    verificationNote: reason,
+    summary: `🟢 0% (An toàn / Admin) — ${reason}`,
+    topReasons: reason,
+    reviewStatus: 'cleared',
+    reviewNote: reason,
+    signals: [{
+      id: 'admin_exempt',
+      category: 'human',
+      severity: 'human',
+      weight: 0,
+      label: '👑 Miễn kiểm AI (Quản trị viên / Đã xác nhận sạch)',
+      detail: reason,
+      evidence: 'AI = 0%',
+    }],
+    telemetrySummary: null,
+    codeFingerprint: computeCodeFingerprint(code),
+    metrics: {
+      totalLines: lines.length,
+      nonEmptyLines: nonEmptyLines.length,
+      activeCodeLines: activeCodeLines.length,
+      nonWsChars: clean.replace(/\s+/g, '').length,
+      commentLines: 0,
+      commentRatio: 0,
+      avgIdentLen: 0,
+      verboseIdentCount: 0,
+      explicitStdCount: 0,
+      refSimilarity: 0,
+    },
+  };
+}
+
 // ============================================================================
-//  LAYER 1: PRECISION AWAY-TIME VS CODE-LENGTH BEHAVIOR TRACKER
+//  LAYER 1: FAIR PRECISION BEHAVIOR & CUMULATIVE AWAY-WINDOW TRACKER v3.0
 // ============================================================================
+const SAFE_NON_PASTE_ORIGINS = new Set([
+  'setValue', 'hsg-snippet', 'hsg-template', 'hsg-format', 'hsg-snapshot',
+  'undo', 'redo', 'complete', 'autocomplete', '+move', 'drag',
+]);
+
 export function createEditorBehaviorTracker(probCode, initialCode = '') {
   const now = Date.now();
   const s = {
@@ -139,7 +197,7 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
     openedAt: now,
     firstEditAt: 0,
     lastEditAt: 0,
-    // Deduplicated blur/focus away-time tracker
+    // Deduplicated blur/focus away-time tracker with episode history (last 20 min!)
     isAway: false,
     awayStartTs: 0,
     lastReturnTs: now,
@@ -147,8 +205,10 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
     lastAwayUsedByPaste: false,
     totalAwaySec: 0,
     awayEpisodesCount: 0,
+    awayEpisodes: [], // { startTs, endTs, durSec }
     // Editing stats
     initialLen: String(initialCode || '').length,
+    initialNorm: normalizeForInternalMatch(initialCode),
     typedChars: 0,
     deletedChars: 0,
     keystrokeEvents: 0,
@@ -166,10 +226,52 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
     blurThenPasteCount: 0,
     fastFullReplaceCount: 0,
     runTestCount: 0,
-    internalClipboard: '',
-    pasteTimeline: [], // Detailed chronological list of external pastes (>= 60 chars)
+    // Rolling ring buffer of internal copies & recently owned blocks (prevents false paste flags!)
+    internalClipboardRing: [],
+    lastKnownDocText: String(initialCode || ''),
+    pasteTimeline: [],
     activeIntervalsMs: 0,
     _lastActivityTick: 0,
+  };
+
+  const pushInternalClip = (text) => {
+    const norm = normalizeForInternalMatch(text);
+    if (!norm || norm.length < 4) return;
+    s.internalClipboardRing = [norm, ...s.internalClipboardRing.filter(x => x !== norm)].slice(0, 10);
+  };
+
+  const isOwnedOrInternalText = (insertedText) => {
+    const norm = normalizeForInternalMatch(insertedText);
+    if (!norm || norm.length < 18) return true; // tiny pastes (variable name / sample number) are always benign
+    // 1. Matches any item in our internal copy/cut ring buffer (exact or substring >= 80%)
+    for (const clip of s.internalClipboardRing) {
+      if (clip === norm) return true;
+      if (clip.length >= 25 && (clip.includes(norm) || (norm.includes(clip) && clip.length / norm.length >= 0.78))) {
+        return true;
+      }
+    }
+    // 2. Matches starter/initial code already in the editor
+    if (s.initialNorm && s.initialNorm.includes(norm)) return true;
+    // 3. Substantial line overlap with code that was ALREADY in the editor before this paste
+    //    (e.g. student copied their own code to Dev-C++ to debug, fixed 1 line, and pasted back!)
+    const prevLines = new Set(
+      String(s.lastKnownDocText || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l.length >= 8 && !l.startsWith('#include') && !l.startsWith('using namespace'))
+    );
+    if (prevLines.size >= 4) {
+      const insLines = String(insertedText || '')
+        .split('\n')
+        .map(l => l.trim())
+        .filter(l => l.length >= 8 && !l.startsWith('#include') && !l.startsWith('using namespace'));
+      if (insLines.length >= 4) {
+        let overlap = 0;
+        for (const ln of insLines) if (prevLines.has(ln)) overlap++;
+        if (overlap / insLines.length >= 0.65) return true;
+      }
+    }
+    return false;
   };
 
   const bumpActivity = (ts) => {
@@ -185,33 +287,59 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
   const closeAwayIfOpen = (ts) => {
     if (!s.isAway || !s.awayStartTs) return;
     const rawMs = Math.max(0, ts - s.awayStartTs);
-    const durSec = Math.max(1, Math.round(rawMs / 1000));
+    // Ignore micro-blurs < 1.5s (browser UI chrome, notification toast, IME popup, alert dialog!)
     s.isAway = false;
+    const startTs = s.awayStartTs;
     s.awayStartTs = 0;
+    if (rawMs < 1500) return;
+    const durSec = Math.max(2, Math.round(rawMs / 1000));
     s.lastReturnTs = ts;
     s.lastAwayDurationSec = durSec;
     s.lastAwayUsedByPaste = false;
     s.totalAwaySec += durSec;
     s.awayEpisodesCount++;
+    s.awayEpisodes.push({ startTs, endTs: ts, durSec });
+    if (s.awayEpisodes.length > 24) s.awayEpisodes.shift();
+  };
+
+  // Sum of away episodes in the last 25 minutes + longest single episode in that window
+  const getRecentAwayStats = (ts) => {
+    const windowStart = ts - 25 * 60 * 1000;
+    let sumSec = 0;
+    let maxSec = 0;
+    for (const ep of s.awayEpisodes) {
+      if (ep.endTs >= windowStart) {
+        sumSec += ep.durSec;
+        if (ep.durSec > maxSec) maxSec = ep.durSec;
+      }
+    }
+    return { sumSec, maxSec };
   };
 
   return {
     markInternalCopy(text) {
-      s.internalClipboard = String(text || '');
+      pushInternalClip(text);
     },
 
     markSnippetInserted(text) {
       s.snippetChars += String(text || '').length;
+      pushInternalClip(text);
       bumpActivity(Date.now());
     },
 
-    markTemplateReset() {
+    markTemplateReset(text = '') {
       s.templateResetCount++;
+      if (text) {
+        s.initialNorm = normalizeForInternalMatch(text);
+        s.lastKnownDocText = String(text);
+      }
     },
 
     markFileUploaded(text) {
       s.uploadedFile = true;
       s.uploadedFileChars = String(text || '').length;
+      s.lastKnownDocText = String(text || '');
+      pushInternalClip(text);
       bumpActivity(Date.now());
     },
 
@@ -221,7 +349,7 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
 
     markBlur() {
       const ts = Date.now();
-      if (s.isAway) return; // Deduplicate visibilitychange + window.blur firing together
+      if (s.isAway) return;
       s.isAway = true;
       s.awayStartTs = ts;
       s.tabBlurCount++;
@@ -231,15 +359,22 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
       closeAwayIfOpen(Date.now());
     },
 
-    onCodeMirrorChange(changeObj, currentDocLen = 0) {
+    getActiveSolveSec() {
+      const ts = Date.now();
+      const elapsed = Math.max(0, Math.round((ts - s.openedAt) / 1000));
+      const active = Math.round(s.activeIntervalsMs / 1000);
+      return Math.max(active, Math.min(elapsed, active + s.totalAwaySec));
+    },
+
+    onCodeMirrorChange(changeObj, currentDocLen = 0, fullDocText = '') {
       if (!changeObj) return;
       const origin = String(changeObj.origin || '');
-      if (origin === 'setValue' || origin === 'hsg-snippet' || origin === 'hsg-template' || origin === 'hsg-format') {
+      if (SAFE_NON_PASTE_ORIGINS.has(origin)) {
+        if (fullDocText) s.lastKnownDocText = String(fullDocText);
         return;
       }
 
       const ts = Date.now();
-      // If user managed to paste before focus event fired, close away timer right now!
       if (s.isAway) closeAwayIfOpen(ts);
 
       const insertedText = Array.isArray(changeObj.text) ? changeObj.text.join('\n') : '';
@@ -250,38 +385,47 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
       bumpActivity(ts);
 
       const recordExternalPaste = (textStr, rawLen) => {
+        if (isOwnedOrInternalText(textStr)) {
+          s.internalPasteChars += rawLen;
+          return;
+        }
+
         s.externalPasteChars += rawLen;
-        if (rawLen >= 30) s.externalPasteCount++;
+        if (rawLen >= 40) s.externalPasteCount++;
         if (rawLen > s.largestExternalPaste) s.largestExternalPaste = rawLen;
 
         const { nonWsChars, nonEmptyLines } = measureNonWsCode(textStr);
         if (nonWsChars > s.largestExternalNonWs) s.largestExternalNonWs = nonWsChars;
 
         const sinceReturnSec = Math.max(0, Math.round((ts - s.lastReturnTs) / 1000));
-        const linkedToRecentReturn = s.awayEpisodesCount > 0 && sinceReturnSec <= 45 && !s.lastAwayUsedByPaste;
-        const awaySec = linkedToRecentReturn ? s.lastAwayDurationSec : 0;
-        if (linkedToRecentReturn && rawLen >= 80) s.lastAwayUsedByPaste = true;
+        const linkedToRecentReturn = s.awayEpisodesCount > 0 && sinceReturnSec <= 60;
+        const recentAway = getRecentAwayStats(ts);
+        // CRITICAL v3 FIX: Use cumulative away time in recent coding window, NOT just a 3s alt-tab to press Ctrl+C!
+        const singleAwaySec = linkedToRecentReturn ? s.lastAwayDurationSec : 0;
+        const effectiveAwaySec = Math.max(singleAwaySec, recentAway.sumSec);
 
         const sinceOpenSec = Math.max(1, Math.round((ts - s.openedAt) / 1000));
         const minPlausibleSec = estimateMinPlausibleCodingSec(nonWsChars, nonEmptyLines);
         const prevDocLen = Math.max(0, Number(currentDocLen || 0) - rawLen + remLen);
-        const isFullReplace = rawLen >= 200 && (remLen >= Math.max(150, prevDocLen * 0.65) || prevDocLen <= 260);
+        const isFullReplace = rawLen >= 220 && (remLen >= Math.max(160, prevDocLen * 0.65) || prevDocLen <= 260);
 
-        if (rawLen >= 90 && linkedToRecentReturn) {
+        if (rawLen >= 100 && linkedToRecentReturn) {
           s.blurThenPasteCount++;
-          if (isFullReplace && awaySec > 0 && awaySec < Math.min(55, minPlausibleSec * 0.45)) {
+          // Only count fast full-replace if BOTH single away AND cumulative away are genuinely tiny!
+          if (isFullReplace && effectiveAwaySec > 0 && effectiveAwaySec < Math.min(45, minPlausibleSec * 0.42)) {
             s.fastFullReplaceCount++;
           }
         }
 
-        if (rawLen >= 60) {
-          const effSec = awaySec > 0 ? awaySec : sinceOpenSec;
+        if (rawLen >= 80) {
+          const effSec = Math.max(effectiveAwaySec, sinceOpenSec);
           const cps = Number((nonWsChars / Math.max(1, effSec)).toFixed(1));
           s.pasteTimeline.push({
             len: rawLen,
             nonWs: nonWsChars,
             lines: nonEmptyLines,
-            awaySec,
+            awaySec: effectiveAwaySec,
+            lastSingleAwaySec: singleAwaySec,
             cumAwaySec: s.totalAwaySec,
             sinceOpenSec,
             sinceReturnSec,
@@ -291,7 +435,6 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
             ts,
           });
           if (s.pasteTimeline.length > 6) {
-            // Keep the 6 most significant (largest) paste events
             s.pasteTimeline.sort((a, b) => b.nonWs - a.nonWs);
             s.pasteTimeline.length = 6;
             s.pasteTimeline.sort((a, b) => a.ts - b.ts);
@@ -300,31 +443,22 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
       };
 
       if (origin === 'paste') {
-        const cleanIns = insertedText.trim();
-        const isInternal = cleanIns.length > 0 && s.internalClipboard.trim() === cleanIns;
-        if (isInternal) s.internalPasteChars += insLen;
-        else recordExternalPaste(insertedText, insLen);
-        return;
-      }
-
-      if (origin === '+delete' || (remLen > 0 && insLen === 0)) {
+        recordExternalPaste(insertedText, insLen);
+      } else if (origin === '+delete' || (remLen > 0 && insLen === 0)) {
         s.deletedChars += remLen;
         s.backspaceEvents++;
-        return;
-      }
-
-      if (insLen > 0) {
-        if (insLen <= 12) {
-          s.typedChars += insLen;
-          s.keystrokeEvents++;
-        } else if (origin === '+input') {
+      } else if (insLen > 0) {
+        const lineBreaks = (insertedText.match(/\n/g) || []).length;
+        // IME commits, mobile autocomplete, and CodeMirror auto-indent never insert >= 120 chars + >= 4 lines at once
+        if (origin === '+input' && insLen >= 120 && lineBreaks >= 4) {
           recordExternalPaste(insertedText, insLen);
         } else {
-          s.typedChars += Math.min(insLen, 16);
+          s.typedChars += Math.min(insLen, 24);
           s.keystrokeEvents++;
         }
       }
-      if (remLen > 0) s.deletedChars += remLen;
+      if (remLen > 0 && origin !== '+delete') s.deletedChars += remLen;
+      if (fullDocText) s.lastKnownDocText = String(fullDocText);
     },
 
     getSnapshot(finalCode = '') {
@@ -338,12 +472,11 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
       );
       const codeLen = Math.max(1, String(finalCode || '').trim().length);
       const { nonWsChars: finalNonWs, nonEmptyLines: finalNonEmpty } = measureNonWsCode(finalCode);
-      const effectiveAddedLen = Math.max(40, codeLen - Math.min(220, s.initialLen) - s.snippetChars);
+      const effectiveAddedLen = Math.max(40, codeLen - Math.min(220, s.initialLen) - s.snippetChars - s.internalPasteChars);
       const externalPasteRatio = clamp(s.externalPasteChars / Math.max(1, codeLen - s.snippetChars), 0, 1);
-      const typedRatio = clamp(s.typedChars / effectiveAddedLen, 0, 1);
+      const typedRatio = clamp((s.typedChars + s.internalPasteChars * 0.5) / effectiveAddedLen, 0, 1);
       const editRatio = clamp(s.deletedChars / Math.max(1, s.typedChars + s.externalPasteChars), 0, 1);
 
-      // Find the dominant external paste event (largest non-whitespace code paste)
       const dominantPaste = s.pasteTimeline.length
         ? s.pasteTimeline.reduce((best, cur) => (cur.nonWs > best.nonWs ? cur : best), s.pasteTimeline[0])
         : null;
@@ -354,7 +487,7 @@ export function createEditorBehaviorTracker(probCode, initialCode = '') {
         activeEditSec,
         totalAwaySec: s.totalAwaySec,
         awayEpisodesCount: s.awayEpisodesCount,
-        lastAwayDurationSec: s.lastAwayDurationSec,
+        lastAwayDurationSec: Math.max(s.lastAwayDurationSec, getRecentAwayStats(ts).sumSec),
         codeLen,
         finalNonWs,
         finalNonEmpty,
@@ -481,7 +614,7 @@ export function computeCodeSimilarity(codeA, codeB) {
 }
 
 // ============================================================================
-//  LAYER 2: DEEP STATIC STYLOMETRY + AWAY-TIME PHYSICS FUSION + VERIFICATION
+//  LAYER 2: CALIBRATED STATIC STYLOMETRY + FAIR FUSION ENGINE v3.0
 // ============================================================================
 function extractComments(code) {
   const lines = String(code || '').replace(/\r\n?/g, '\n').split('\n');
@@ -509,6 +642,11 @@ function extractComments(code) {
 }
 
 export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) {
+  // Admin / Teacher auto-exemption: always clean 0% AI!
+  if (options.isAdmin === true) {
+    return createAdminExemptAiAudit(rawCode, options.exemptReason || '👑 Bài nộp của Quản trị viên / Giáo viên (Miễn kiểm AI · 0%)');
+  }
+
   const code = String(rawCode || '').replace(/\r\n?/g, '\n');
   const lines = code.split('\n');
   const nonEmptyLines = lines.filter(l => l.trim().length > 0);
@@ -521,7 +659,7 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
     signals.push({ id, category, severity, weight, label, detail, evidence: String(evidence || '').slice(0, 160) });
   };
 
-  // ---------------- A. COMMENT STYLOMETRY ----------------
+  // ---------------- A. COMMENT STYLOMETRY (High-Precision LLM Patterns) ----------------
   const { lineComments, blockComments } = extractComments(code);
   const commentLinesCount = lineComments.length + blockComments.reduce((s, b) => s + b.split('\n').length, 0);
   const commentRatio = nonEmptyLines.length > 0 ? commentLinesCount / nonEmptyLines.length : 0;
@@ -538,7 +676,7 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
     if (/^\/\/\s*(?:\d+[\.\)]\s+|step\s*\d+|bước\s*\d+)/i.test(c.text)) numberedStepComments++;
     if (/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(c.text)) emojiInComments++;
     const body = c.text.replace(/^\/\/\s*/, '');
-    if (body.length >= 26 && /^[A-ZÀ-Ỹ]/.test(body) && /\s/.test(body)) fullSentenceComments++;
+    if (body.length >= 28 && /^[A-ZÀ-Ỹ]/.test(body) && /\s/.test(body)) fullSentenceComments++;
   }
   for (const b of blockComments) {
     if (/\/\*\*|\bTime Complexity\b|\bSpace Complexity\b|\bĐộ phức tạp\b|\b@param\b|\b@return\b/i.test(b)) {
@@ -549,46 +687,46 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
   let staticRaw = 0;
 
   if (enAiCommentHits.length >= 2) {
-    const w = clamp(18 + enAiCommentHits.length * 7, 22, 42);
+    const w = clamp(22 + enAiCommentHits.length * 7, 26, 46);
     staticRaw += w;
     pushSignal(
       'en_ai_comments', 'comment', 'high', w,
       `Chú thích kiểu giáo trình tiếng Anh (${enAiCommentHits.length} dòng)`,
-      'Học sinh Việt Nam hiếm khi tự viết chuỗi chú thích tiếng Anh chuẩn sách giáo khoa (Time complexity, Base case, Fast I/O, Read input...).',
+      'Chuỗi chú thích tiếng Anh chuẩn LLM (Time complexity, Base case, Fast I/O, Read input...).',
       enAiCommentHits.slice(0, 2).join(' | ')
     );
-  } else if (enAiCommentHits.length === 1) {
-    staticRaw += 11;
-    pushSignal('en_ai_comment_1', 'comment', 'med', 11, 'Có chú thích tiếng Anh chuẩn mẫu AI', 'Xuất hiện cụm chú thích quen thuộc trong output của ChatGPT/Gemini/Claude.', enAiCommentHits[0]);
+  } else if (enAiCommentHits.length === 1 && fullSentenceComments >= 2) {
+    staticRaw += 12;
+    pushSignal('en_ai_comment_1', 'comment', 'med', 12, 'Có chú thích tiếng Anh chuẩn mẫu AI', 'Xuất hiện cụm chú thích quen thuộc trong output của ChatGPT/Gemini/Claude.', enAiCommentHits[0]);
   }
 
   if (viAiCommentHits.length >= 2) {
-    const w = clamp(16 + viAiCommentHits.length * 6, 20, 38);
+    const w = clamp(20 + viAiCommentHits.length * 6, 24, 42);
     staticRaw += w;
     pushSignal(
       'vi_ai_comments', 'comment', 'high', w,
       `Chú thích giải thích từng bước kiểu AI tiếng Việt (${viAiCommentHits.length} dòng)`,
-      'Cấu trúc chú thích kiểu "Đọc dữ liệu đầu vào", "Khởi tạo...", "Trường hợp cơ sở", "In kết quả" xuất hiện lặp lại rất đặc trưng khi hỏi AI bằng tiếng Việt.',
+      'Cấu trúc chú thích kiểu "Đọc dữ liệu đầu vào", "Khởi tạo...", "Trường hợp cơ sở", "In kết quả" xuất hiện lặp lại đặc trưng của LLM.',
       viAiCommentHits.slice(0, 2).join(' | ')
     );
   } else if (viAiCommentHits.length === 1 && fullSentenceComments >= 3) {
     staticRaw += 12;
-    pushSignal('vi_ai_comment_1', 'comment', 'med', 12, 'Có chú thích giải thích chuẩn văn phong AI tiếng Việt', 'Kết hợp nhiều câu chú thích viết hoa đầy đủ giải thích từng đoạn code.', viAiCommentHits[0]);
+    pushSignal('vi_ai_comment_1', 'comment', 'med', 12, 'Có chú thích giải thích văn phong AI tiếng Việt', 'Kết hợp nhiều câu chú thích viết hoa đầy đủ giải thích từng đoạn code.', viAiCommentHits[0]);
   }
 
   if (numberedStepComments >= 2) {
-    const w = clamp(12 + numberedStepComments * 4, 14, 24);
+    const w = clamp(14 + numberedStepComments * 4, 16, 26);
     staticRaw += w;
     pushSignal(
       'numbered_step_comments', 'comment', 'high', w,
       `Chia bước đánh số trong comment (${numberedStepComments} bước)`,
-      'AI thường chia lời giải thành các bước // 1. ..., // 2. ..., // Bước 1: ...',
+      'AI thường chia lời giải thành // 1. ..., // 2. ..., // Bước 1: ...',
       lineComments.filter(c => /^\/\/\s*(?:\d+[\.\)]\s+|step\s*\d+|bước\s*\d+)/i.test(c.text)).slice(0, 2).map(c => c.text).join(' | ')
     );
   }
 
-  if (fullSentenceComments >= 4 && commentRatio >= 0.14) {
-    const w = clamp(10 + Math.round(commentRatio * 40), 12, 22);
+  if (fullSentenceComments >= 4 && commentRatio >= 0.16) {
+    const w = clamp(10 + Math.round(commentRatio * 36), 12, 22);
     staticRaw += w;
     pushSignal(
       'high_comment_density', 'comment', 'med', w,
@@ -599,8 +737,8 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
   }
 
   if (emojiInComments >= 1) {
-    staticRaw += 14;
-    pushSignal('emoji_comments', 'comment', 'med', 14, 'Chứa biểu tượng cảm xúc (Emoji) trong chú thích C++', 'LLM thường chèn ✅/⚡/🚀 vào comment, hiếm thấy khi học sinh tự gõ C++.', lineComments.find(c => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(c.text))?.text || '');
+    staticRaw += 16;
+    pushSignal('emoji_comments', 'comment', 'med', 16, 'Chứa biểu tượng cảm xúc (Emoji) trong chú thích C++', 'LLM thường chèn ✅/⚡/🚀 vào comment, hiếm khi tự gõ C++.', lineComments.find(c => /[\u{1F300}-\u{1FAFF}\u2600-\u27BF]/u.test(c.text))?.text || '');
   }
 
   // ---------------- B. IDENTIFIER NAMING STYLOMETRY ----------------
@@ -614,100 +752,62 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
   const nonSingleIdents = uniqueIdents.filter(x => x.length >= 3);
   const avgIdentLen = uniqueIdents.length ? uniqueIdents.reduce((s, x) => s + x.length, 0) / uniqueIdents.length : 0;
   const verboseIdents = uniqueIdents.filter(
-    x => x.length >= 13 || /^[a-z]+(?:[A-Z][a-z0-9]+){2,}$/.test(x) || /^[a-z]+(?:_[a-z0-9]+){2,}$/.test(x)
+    x => x.length >= 14 || /^[a-z]+(?:[A-Z][a-z0-9]+){2,}$/.test(x) || /^[a-z]+(?:_[a-z0-9]+){2,}$/.test(x)
   );
   const descriptiveCamel = uniqueIdents.filter(x => /^[a-z]{3,}[A-Z][a-zA-Z0-9]{2,}$/.test(x));
 
-  if (verboseIdents.length >= 3 || (avgIdentLen >= 8.2 && nonSingleIdents.length >= 6)) {
-    const w = clamp(12 + verboseIdents.length * 4 + (avgIdentLen >= 9 ? 6 : 0), 14, 28);
+  if (verboseIdents.length >= 3 || (avgIdentLen >= 8.8 && nonSingleIdents.length >= 6)) {
+    const w = clamp(14 + verboseIdents.length * 4 + (avgIdentLen >= 9.5 ? 6 : 0), 16, 30);
     staticRaw += w;
     pushSignal(
       'verbose_identifiers', 'naming', 'high', w,
       `Đặt tên biến/hàm dài chuẩn enterprise (${verboseIdents.length} tên dài, TB ${avgIdentLen.toFixed(1)} ký tự)`,
-      'Code HSG thường dùng biến gọn (n, m, a, dp, ans, res); AI thường sinh tên biến mô tả dài kiểu camelCase/snake_case.',
+      'Code HSG thường dùng biến ngắn gọn (n, m, a, dp, ans, res); AI thường sinh tên biến mô tả dài kiểu camelCase/snake_case.',
       verboseIdents.slice(0, 5).join(', ')
     );
-  } else if (descriptiveCamel.length >= 4 && avgIdentLen >= 6.4) {
+  } else if (descriptiveCamel.length >= 4 && avgIdentLen >= 6.8) {
     staticRaw += 10;
     pushSignal('camel_naming_pattern', 'naming', 'med', 10, `Nhiều tên biến tiếng Anh camelCase đồng nhất (${descriptiveCamel.length} biến)`, 'Phong cách đặt tên biến tiếng Anh mô tả rất đều đặn.', descriptiveCamel.slice(0, 5).join(', '));
   }
 
-  // ---------------- C. HEADERS, EXPLICIT std:: & MODERN LLM IDIOMS ----------------
+  // ---------------- C. HEADERS, EXPLICIT std:: & SPECIFIC LLM IDIOMS ----------------
   const includes = code.match(/^\s*#include\s*<[^>]+>/gm) || [];
   const hasBitsHeader = includes.some(x => x.includes('bits/stdc++.h'));
   const explicitStdMatches = codeNoComments.match(/\bstd::(?:cin|cout|vector|string|max|min|sort|pair|map|set|unordered_map|queue|deque|stack|priority_queue|endl|numeric_limits|accumulate|abs|swap|lower_bound|upper_bound)\b/g) || [];
   const hasUsingStd = /\busing\s+namespace\s+std\s*;/.test(codeNoComments);
 
-  if (!hasBitsHeader && includes.length >= 3) {
-    const w = explicitStdMatches.length >= 4 ? 18 : 11;
-    staticRaw += w;
+  if (!hasBitsHeader && includes.length >= 3 && explicitStdMatches.length >= 5) {
+    staticRaw += 18;
     pushSignal(
-      'modular_headers_std', 'style', w >= 16 ? 'high' : 'med', w,
-      `Tách riêng ${includes.length} thư viện chuẩn${explicitStdMatches.length >= 4 ? ` + dùng std:: (${explicitStdMatches.length} lần)` : ''}`,
-      'Khung mẫu HSG·OJ dùng sẵn <bits/stdc++.h> và using namespace std; LLM thường thay bằng nhiều #include rời và tiền tố std::.',
+      'modular_headers_std', 'style', 'high', 18,
+      `Tách riêng ${includes.length} thư viện chuẩn + viết std:: tường minh (${explicitStdMatches.length} lần)`,
+      'Bỏ <bits/stdc++.h> & using namespace std; để viết nhiều #include rời kèm std:: xuyên suốt — đặc trưng mạnh của LLM.',
       includes.slice(0, 4).map(x => x.trim()).join(' ')
     );
-  } else if (!hasUsingStd && explicitStdMatches.length >= 5) {
-    staticRaw += 15;
-    pushSignal('explicit_std_everywhere', 'style', 'med', 15, `Dùng tiền tố std:: tường minh (${explicitStdMatches.length} lần)`, 'Bỏ using namespace std; và viết std:: tường minh xuyên suốt toàn bài.', explicitStdMatches.slice(0, 5).join(', '));
+  } else if (!hasUsingStd && explicitStdMatches.length >= 6) {
+    staticRaw += 14;
+    pushSignal('explicit_std_everywhere', 'style', 'med', 14, `Dùng tiền tố std:: tường minh (${explicitStdMatches.length} lần)`, 'Bỏ using namespace std; và viết std:: tường minh xuyên suốt toàn bài.', explicitStdMatches.slice(0, 5).join(', '));
   }
 
+  // High-specificity LLM idioms only (removed ios_base/cin.tie(NULL) to eliminate VN HSG false positives!)
   const llmIdiomHits = [];
   if (/\b(?:std::)?numeric_limits\s*</.test(codeNoComments)) llmIdiomHits.push('numeric_limits<>');
   if (/\bstatic_cast\s*<\s*(?:long\s+long|int|double)\s*>/.test(codeNoComments)) llmIdiomHits.push('static_cast<>');
-  if (/\bios_base::sync_with_stdio\s*\(\s*false\s*\)\s*;\s*\n?\s*(?:std::)?cin\.tie\s*\(\s*NULL\s*\)/.test(codeNoComments)) llmIdiomHits.push('ios_base + cin.tie(NULL)');
   if (/\b(?:std::)?accumulate\s*\(/.test(codeNoComments)) llmIdiomHits.push('std::accumulate');
   if (/\b(?:std::)?iota\s*\(/.test(codeNoComments)) llmIdiomHits.push('std::iota');
-  if (/\bconstexpr\s+(?:long\s+long|int)\s+[A-Z_]+\b/.test(codeNoComments)) llmIdiomHits.push('constexpr CONST');
-  if (/\bsize_t\b/.test(codeNoComments)) llmIdiomHits.push('size_t');
-  if (/\bif\s*\(\s*!\s*\(\s*(?:std::)?cin\s*>>/.test(codeNoComments) || /\bif\s*\(\s*!\s*(?:std::)?cin\s*>>/.test(codeNoComments)) llmIdiomHits.push('if (!(cin >> ...))');
+  if (/\bconstexpr\s+(?:long\s+long|int)\s+[A-Z_]{5,}\b/.test(codeNoComments)) llmIdiomHits.push('constexpr CONST');
+  if (/\bif\s*\(\s*!\s*\(\s*(?:std::)?cin\s*>>/.test(codeNoComments)) llmIdiomHits.push('if (!(cin >> ...))');
 
   if (llmIdiomHits.length >= 2) {
-    const w = clamp(10 + llmIdiomHits.length * 5, 14, 24);
+    const w = clamp(12 + llmIdiomHits.length * 5, 16, 26);
     staticRaw += w;
-    pushSignal('llm_cpp_idioms', 'idiom', 'high', w, `Xuất hiện ${llmIdiomHits.length} mẫu cú pháp C++ đặc trưng của LLM`, 'Các cụm như ios_base + cin.tie(NULL), numeric_limits, static_cast, if (!(cin >> n)) xuất hiện rất thường xuyên trong code sinh bởi AI.', llmIdiomHits.join(', '));
-  } else if (llmIdiomHits.length === 1 && activeCodeLines.length >= 16) {
+    pushSignal('llm_cpp_idioms', 'idiom', 'high', w, `Xuất hiện ${llmIdiomHits.length} mẫu cú pháp C++ đặc trưng của LLM`, 'Các cụm như numeric_limits<>, static_cast<>, std::accumulate, if (!(cin >> n)) xuất hiện rất thường xuyên trong code sinh bởi AI.', llmIdiomHits.join(', '));
+  } else if (llmIdiomHits.length === 1 && activeCodeLines.length >= 20 && (commentLinesCount >= 2 || explicitStdMatches.length >= 3)) {
     staticRaw += 6;
     pushSignal('llm_cpp_idiom_1', 'idiom', 'low', 6, `Có mẫu cú pháp hay gặp ở LLM (${llmIdiomHits[0]})`, 'Tín hiệu phụ — chỉ đáng chú ý khi đi kèm các dấu hiệu khác.', llmIdiomHits[0]);
   }
 
-  // ---------------- D. MECHANICAL FORMATTING & DEFENSIVE GUARDS ----------------
-  let indentedLines = 0, fourSpaceAligned = 0, twoSpaceAligned = 0, tabLines = 0, trailingSpaceLines = 0;
-  for (const ln of lines) {
-    if (/[ \t]+$/.test(ln) && ln.trim().length > 0) trailingSpaceLines++;
-    const mIndent = ln.match(/^([ \t]+)\S/);
-    if (mIndent) {
-      indentedLines++;
-      const ws = mIndent[1];
-      if (ws.includes('\t')) tabLines++;
-      else {
-        if (ws.length % 4 === 0) fourSpaceAligned++;
-        if (ws.length % 2 === 0) twoSpaceAligned++;
-      }
-    }
-  }
-  const spacedOps = (codeNoComments.match(/[A-Za-z0-9_)\]] (?:==|!=|<=|>=|\+=|-=|=|\+|-|\*) [A-Za-z0-9_(\[]/g) || []).length;
-  const tightOps = (codeNoComments.match(/[A-Za-z0-9_)\]][=+\-*][A-Za-z0-9_(\[]/g) || []).length;
-  const totalOps = spacedOps + tightOps;
-  const opUniformity = totalOps >= 8 ? spacedOps / totalOps : 0;
-  const indentPerfect = indentedLines >= 14 && tabLines === 0 && (fourSpaceAligned / indentedLines >= 0.96 || twoSpaceAligned / indentedLines >= 0.96);
-
-  if (activeCodeLines.length >= 24 && indentPerfect && trailingSpaceLines === 0 && opUniformity >= 0.95) {
-    staticRaw += 10;
-    pushSignal('mechanical_uniformity', 'style', 'low', 10, `Định dạng cơ học hoàn hảo (${activeCodeLines.length} dòng, ${Math.round(opUniformity * 100)}% toán tử có cách)`, '0 khoảng trắng thừa cuối dòng, thụt lề 100% đều đặn — tín hiệu phụ hỗ trợ phân loại.', `${indentedLines} dòng thụt lề đều · ${spacedOps}/${totalOps} toán tử`);
-  }
-
-  const blankRatio = lines.length > 0 ? lines.filter(l => l.trim() === '').length / lines.length : 0;
-  if (/\bif\s*\(\s*(?:n\s*==\s*0|s\.empty\(\)|a\.empty\(\))\s*\)/.test(codeNoComments) && activeCodeLines.length >= 16) {
-    staticRaw += 7;
-    pushSignal('defensive_edge_guard', 'idiom', 'low', 7, 'Kiểm tra điều kiện rỗng phòng thủ (defensive check)', 'Đề bài HSG thường cho n >= 1, nhưng AI hay tự thêm if (n == 0) hoặc if (s.empty()).', 'if (n == 0 / empty())');
-  }
-  if (/\bvoid\s+solve\s*\(\s*\)/.test(codeNoComments) && blankRatio >= 0.14 && commentLinesCount >= 3 && activeCodeLines.length >= 22) {
-    staticRaw += 7;
-    pushSignal('textbook_solve_layout', 'style', 'low', 7, 'Bố cục hàm solve() + phân đoạn dòng trống chuẩn mẫu AI', 'Chia đoạn đều đặn kèm hàm solve() và chú thích theo khối.', `Tỷ lệ dòng trống: ${Math.round(blankRatio * 100)}%`);
-  }
-
-  // ---------------- E. HUMAN HSG AUTHENTICITY MITIGATORS ----------------
+  // ---------------- D. HUMAN HSG AUTHENTICITY MITIGATORS ----------------
   let humanCredit = 0;
   const humanHits = [];
   for (const re of HUMAN_HSG_IDIOM_PATTERNS) {
@@ -715,29 +815,34 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
     if (m) humanHits.push(m[0].trim().slice(0, 36));
   }
   if (humanHits.length >= 2) {
-    const hc = Math.min(18, humanHits.length * 6);
+    const hc = Math.min(24, humanHits.length * 7);
     humanCredit += hc;
-    pushSignal('human_hsg_idioms', 'human', 'human', -hc, `Có thói quen lập trình HSG Việt Nam tự nhiên (${humanHits.length} đặc trưng)`, 'Macro #define/typedef/freopen/biến tiếng Việt hoặc dòng debug bị comment — dấu hiệu tự viết.', humanHits.slice(0, 3).join(' · '));
+    pushSignal('human_hsg_idioms', 'human', 'human', -hc, `Có thói quen lập trình HSG Việt Nam tự nhiên (${humanHits.length} đặc trưng)`, 'Macro #define/typedef/freopen/biến tiếng Việt hoặc dòng debug — dấu hiệu học sinh tự code.', humanHits.slice(0, 3).join(' · '));
   } else if (humanHits.length === 1) {
-    humanCredit += 5;
-  }
-  if (totalOps >= 8 && opUniformity < 0.72) {
     humanCredit += 8;
-    pushSignal('natural_spacing_variance', 'human', 'human', -8, 'Biến thiên khoảng trắng tự nhiên khi gõ tay', 'Cách đặt khoảng trắng quanh toán tử linh hoạt không đồng phục kiểu máy.', `${Math.round(opUniformity * 100)}% toán tử có cách`);
+  }
+
+  const spacedOps = (codeNoComments.match(/[A-Za-z0-9_)\]] (?:==|!=|<=|>=|\+=|-=|=|\+|-|\*) [A-Za-z0-9_(\[]/g) || []).length;
+  const tightOps = (codeNoComments.match(/[A-Za-z0-9_)\]][=+\-*][A-Za-z0-9_(\[]/g) || []).length;
+  const totalOps = spacedOps + tightOps;
+  const opUniformity = totalOps >= 8 ? spacedOps / totalOps : 0;
+  if (totalOps >= 8 && opUniformity < 0.72) {
+    humanCredit += 10;
+    pushSignal('natural_spacing_variance', 'human', 'human', -10, 'Biến thiên khoảng trắng tự nhiên khi gõ tay', 'Cách đặt khoảng trắng quanh toán tử linh hoạt không đồng phục kiểu máy.', `${Math.round(opUniformity * 100)}% toán tử có cách`);
   }
 
   let shortDamping = 1.0;
-  if (activeCodeLines.length <= 8) shortDamping = 0.42;
-  else if (activeCodeLines.length <= 13) shortDamping = 0.68;
-  else if (activeCodeLines.length <= 18) shortDamping = 0.85;
+  if (activeCodeLines.length <= 9) shortDamping = 0.40;
+  else if (activeCodeLines.length <= 14) shortDamping = 0.68;
+  else if (activeCodeLines.length <= 19) shortDamping = 0.86;
 
-  const staticScore = Math.round(clamp((staticRaw - humanCredit * 0.8) * shortDamping, 0, 96));
+  const staticScore = Math.round(clamp((staticRaw - humanCredit * 0.85) * shortDamping, 0, 96));
 
-  // ---------------- F. LAYER 1: AWAY-TIME VS CODE-LENGTH BEHAVIOR SCORING ----------------
+  // ---------------- E. LAYER 1: FAIR CUMULATIVE AWAY-TIME BEHAVIOR SCORING ----------------
   let behaviorScore = null;
   let telemetrySummary = null;
   let externalIdePlausible = false;
-  let hasImpossibleSpeedProof = false;
+  let hasStrongFastPasteProof = false;
 
   if (telemetry && telemetry.hasTrackedSession) {
     let behRaw = 0;
@@ -755,113 +860,100 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
     const uploaded = Boolean(telemetry.uploadedFile);
     const dom = telemetry.dominantPaste || null;
 
-    // Synthesize dominant paste physics even when called from Admin Sandbox / legacy telemetry!
     const domNonWs = dom ? Number(dom.nonWs || 0) : Math.round(largestPaste * 0.68);
     const domLines = dom ? Number(dom.lines || 0) : Math.max(1, Math.round(activeCodeLines.length * extRatio));
-    const domAwaySec = dom ? Number(dom.awaySec || 0) : Number(telemetry.lastAwayDurationSec || totalAwaySec || 0);
+    // Always consider BOTH totalAwaySec & dom.awaySec so a quick Ctrl+C alt-tab NEVER erases prior IDE coding time!
+    const domAwaySec = Math.max(
+      dom ? Number(dom.awaySec || 0) : 0,
+      Number(telemetry.lastAwayDurationSec || 0),
+      totalAwaySec
+    );
     const domSinceOpen = dom ? Number(dom.sinceOpenSec || totalSec) : totalSec;
     const domMinPlausible = dom
       ? Number(dom.minPlausibleSec || estimateMinPlausibleCodingSec(domNonWs, domLines))
       : estimateMinPlausibleCodingSec(domNonWs, domLines);
 
-    // Effective time available outside the browser editor to write the pasted block
-    const workOutsideSec = domAwaySec > 0 ? domAwaySec : (totalAwaySec > 0 ? totalAwaySec : domSinceOpen);
+    // Total window available before pasting (fair to offline Dev-C++ coders!)
+    const workOutsideSec = Math.max(domAwaySec, domSinceOpen);
     const effectiveCps = domNonWs > 0 ? Number((domNonWs / Math.max(1, workOutsideSec)).toFixed(1)) : 0;
     const timeRatio = domMinPlausible > 0 ? Number((workOutsideSec / domMinPlausible).toFixed(2)) : 1;
 
-    if (extRatio >= 0.40 && domNonWs >= 140 && !uploaded) {
-      // CORE CHECK: Compare time away (exit -> return & paste) vs code length!
-      if (workOutsideSec < domMinPlausible * 0.35 && effectiveCps >= 11.0 && domLines >= 9) {
-        // PHYSICALLY IMPOSSIBLE to hand-code even in external Dev-C++ in this tiny window!
-        hasImpossibleSpeedProof = true;
-        const speedMult = (effectiveCps / 4.4).toFixed(1);
-        const w = clamp(54 + Math.round(Math.min(28, effectiveCps * 0.9)), 54, 82);
+    if (extRatio >= 0.45 && domNonWs >= 160 && !uploaded) {
+      if (domAwaySec > 0 && domAwaySec < domMinPlausible * 0.30 && totalSec < domMinPlausible * 0.50 && effectiveCps >= 13.5 && domLines >= 12) {
+        // Truly rapid tab-away -> paste with short total session AND short cumulative away time
+        hasStrongFastPasteProof = true;
+        const w = clamp(44 + Math.round(Math.min(24, effectiveCps * 0.65)), 44, 68);
         behRaw += w;
         pushSignal(
           'impossible_away_paste', 'behavior', 'high', w,
-          `Thoát ${formatSecBrief(workOutsideSec)} → dán ${domNonWs} ký tự mã (${domLines} dòng) ≈ ${effectiveCps} ký tự/s`,
-          `Quá ngắn so với độ dài đáp án (tự code ở Dev-C++/VS Code ngoài cần tối thiểu ~${formatSecBrief(domMinPlausible)}; tốc độ này nhanh gấp ~${speedMult}× sức gõ thật!).`,
-          `Ngoài tab: ${formatSecBrief(workOutsideSec)} / Ngưỡng tối thiểu: ${formatSecBrief(domMinPlausible)} · Tỷ lệ dán: ${Math.round(extRatio * 100)}%`
+          `Rời tab ngắn (${formatSecBrief(domAwaySec)}) → dán ${domNonWs} ký tự mã (${domLines} dòng)`,
+          `Tổng thời gian ở ngoài & mở đề (${formatSecBrief(workOutsideSec)}) ngắn hơn nhiều so với ngưỡng tự code ~${formatSecBrief(domMinPlausible)}.`,
+          `Tổng rời tab: ${formatSecBrief(domAwaySec)} · Ngưỡng tự code: ~${formatSecBrief(domMinPlausible)} · Dán: ${Math.round(extRatio * 100)}%`
         );
-      } else if (workOutsideSec < domMinPlausible * 0.70 && effectiveCps >= 6.8 && domLines >= 10) {
-        // Suspiciously fast external paste (faster than realistic coding + thinking)
-        const w = clamp(32 + Math.round((0.70 - timeRatio) * 45), 32, 54);
-        behRaw += w;
-        pushSignal(
-          'fast_away_paste', 'behavior', 'high', w,
-          `Thời gian ở ngoài ngắn (${formatSecBrief(workOutsideSec)}) so với đoạn dán ${domNonWs} ký tự (${effectiveCps} ký tự/s)`,
-          `Ước tính để tự suy nghĩ và viết ${domLines} dòng C++ này ở IDE ngoài thường cần ít nhất ~${formatSecBrief(domMinPlausible)}.`,
-          `Ngoài tab: ${formatSecBrief(workOutsideSec)} · Tỷ lệ dán: ${Math.round(extRatio * 100)}% · Rời tab: ${tabBlurs} lần`
-        );
-      } else if (workOutsideSec >= domMinPlausible * 0.85) {
-        // FAIRNESS RULE: Student spent PLENTY of time outside tab (e.g. 4–12 min in Dev-C++ / VS Code)!
+      } else if (domAwaySec >= domMinPlausible * 0.72 || totalSec >= domMinPlausible * 0.90) {
+        // FAIRNESS RULE: Student spent enough time outside/thinking to legitimately code in Dev-C++ / VS Code!
         externalIdePlausible = true;
-        // Mild note only (+8 instead of +60!) + explicit human plausibility credit!
-        behRaw += 8;
+        behRaw += 4;
         pushSignal(
-          'plausible_external_ide', 'human', 'human', -18,
-          `💻 Thời gian thoát tab hợp lý cho tự code IDE ngoài (${formatSecBrief(workOutsideSec)} / ${domNonWs} ký tự ≈ ${effectiveCps} ký tự/s)`,
-          `Khoảng thời gian giữa lúc thoát ra và dán vào đủ lâu (≥ ngưỡng tự code ~${formatSecBrief(domMinPlausible)}), khớp với học sinh tự code trên Dev-C++/VS Code rồi dán nộp.`,
-          `Ngoài tab: ${formatSecBrief(workOutsideSec)} · Ngưỡng tự code: ~${formatSecBrief(domMinPlausible)}`
+          'plausible_external_ide', 'human', 'human', -20,
+          `💻 Thời gian làm hợp lý cho tự code IDE ngoài (${formatSecBrief(workOutsideSec)} / ${domNonWs} ký tự)`,
+          `Tổng thời gian làm bài & rời tab khớp hoàn toàn với việc học sinh tự code trên Dev-C++/VS Code rồi dán nộp.`,
+          `Thời gian tích lũy: ${formatSecBrief(workOutsideSec)} · Ngưỡng tự code: ~${formatSecBrief(domMinPlausible)}`
+        );
+      } else if (domAwaySec === 0) {
+        // Opened problem & pasted code immediately without switching away -> likely coded offline from PDF/Dev-C++!
+        externalIdePlausible = true;
+        behRaw += 6;
+        pushSignal(
+          'prewritten_paste_check', 'behavior', 'low', 6,
+          `Dán mã nguồn có sẵn ngay khi mở đề (${domLines} dòng · không chuyển tab)`,
+          'Học sinh có thể đã code sẵn trên Dev-C++/VS Code từ đề PDF trước khi mở trang nộp — hệ thống ưu tiên đánh giá văn phong mã nguồn.',
+          `Dán: ${Math.round(extRatio * 100)}% · Mở trang: ${formatSecBrief(domSinceOpen)}`
         );
       } else {
-        // Borderline zone (0.70..0.85 of minPlausibleSec)
+        // Borderline zone
         behRaw += 18;
         pushSignal(
           'borderline_external_paste', 'behavior', 'med', 18,
-          `Dán code từ ngoài (${Math.round(extRatio * 100)}%, thoát ${formatSecBrief(workOutsideSec)} cho ${domLines} dòng)`,
-          `Thời gian ở ngoài hơi nhanh so với độ dài bài (~${formatSecBrief(domMinPlausible)}), cần kết hợp xem văn phong mã nguồn.`,
+          `Dán code từ ngoài (${Math.round(extRatio * 100)}%, rời tab ${formatSecBrief(domAwaySec)} cho ${domLines} dòng)`,
+          'Cần đối chiếu cùng văn phong mã nguồn trước khi kết luận.',
           `Tốc độ quy đổi: ${effectiveCps} ký tự/s`
         );
       }
-    } else if (largestPaste >= 140 && !uploaded) {
-      // Partial external paste (< 40% of file)
-      if (domAwaySec > 0 && domAwaySec <= 25 && domNonWs >= 140) {
-        behRaw += 18;
-        pushSignal('partial_fast_paste', 'behavior', 'med', 18, `Rời tab nhanh (${formatSecBrief(domAwaySec)}) rồi dán đoạn ${domNonWs} ký tự`, 'Dán nhanh một khối lệnh đáng kể ngay sau khi chuyển cửa sổ.', `Dán ngoài: ${telemetry.externalPasteChars} ký tự`);
-      } else {
-        behRaw += 8;
-        pushSignal('partial_paste', 'behavior', 'low', 8, `Có dán đoạn code từ ngoài (${largestPaste} ký tự)`, 'Chỉ chiếm một phần nhỏ bài nộp.', `Tỷ lệ dán ngoài: ${Math.round(extRatio * 100)}%`);
-      }
+    } else if (largestPaste >= 180 && !uploaded) {
+      behRaw += 6;
+      pushSignal('partial_paste', 'behavior', 'low', 6, `Có dán đoạn code từ ngoài (${largestPaste} ký tự)`, 'Chỉ chiếm một phần nhỏ bài nộp.', `Tỷ lệ dán ngoài: ${Math.round(extRatio * 100)}%`);
     }
 
-    // Rapid full-file replacement cycle (WA -> paste error to AI -> replace whole file in <45s)
-    if (fastFullReplace >= 1 && !externalIdePlausible) {
-      const w = clamp(14 + (fastFullReplace - 1) * 6, 14, 24);
+    if (fastFullReplace >= 2 && !externalIdePlausible) {
+      const w = clamp(14 + (fastFullReplace - 1) * 5, 14, 24);
       behRaw += w;
       pushSignal(
         'fast_full_replace', 'behavior', 'high', w,
-        `Dán đè thay thế gần toàn bộ bài ngay sau khi rời tab nhanh (${fastFullReplace} lần)`,
-        'Hành vi thường thấy khi đưa bài lỗi sang AI sửa rồi copy-paste đè toàn bộ mã nguồn mới.',
+        `Dán đè thay thế toàn bộ bài liên tục sau khi rời tab nhanh (${fastFullReplace} lần)`,
+        'Hành vi thường gặp khi gửi bài lỗi cho AI sửa rồi dán đè toàn bộ mã nguồn mới nhiều lần liên tiếp.',
         `Số lần rời tab→dán: ${blurThenPaste}`
       );
     }
 
-    // Zero iteration on impossibly fast pasted code
-    if (hasImpossibleSpeedProof && activeCodeLines.length >= 20 && runTests === 0 && editRatio < 0.03) {
-      behRaw += 10;
-      pushSignal('zero_iteration_paste', 'behavior', 'med', 10, 'Dán nhanh và nộp thẳng không chạy thử / gần như không sửa lỗi', '0 lượt chạy thử mẫu và tỷ lệ chỉnh sửa/xóa sau khi dán dưới 3%.', `Chạy thử: ${runTests} · Sửa/xóa: ${Math.round(editRatio * 100)}%`);
-    }
-
     if (uploaded) {
-      pushSignal('file_uploaded', 'behavior', 'low', 0, 'Nộp bằng cách tải tệp .cpp từ máy tính', 'Học sinh có thể code trên Dev-C++/VS Code cục bộ nên hệ thống chỉ đánh giá văn phong tĩnh của mã nguồn.', `${telemetry.uploadedFileChars} ký tự tải lên`);
+      pushSignal('file_uploaded', 'behavior', 'low', 0, 'Nộp bằng cách tải tệp .cpp từ máy tính', 'Học sinh code trên Dev-C++/VS Code cục bộ nên hệ thống chỉ đánh giá văn phong tĩnh.', `${telemetry.uploadedFileChars} ký tự tải lên`);
     }
 
-    // Verified direct manual typing inside web editor
     let humanBehCredit = 0;
-    if (typedRatio >= 0.65 && extRatio < 0.15 && activeSec >= 20 && !uploaded) {
-      humanBehCredit += 30;
-      pushSignal('verified_manual_typing', 'human', 'human', -30, `Xác nhận tự gõ tay trực tiếp (${Math.round(typedRatio * 100)}% mã nguồn trong ${formatSecBrief(activeSec)})`, 'Học sinh gõ từng ký tự trực tiếp trên trình soạn thảo với nhịp độ tự nhiên.', `${telemetry.keystrokeEvents} lượt gõ · ${telemetry.backspaceEvents} lần sửa/xóa`);
-    } else if (typedRatio >= 0.45 && extRatio < 0.25 && activeSec >= 15 && !uploaded) {
-      humanBehCredit += 14;
-      pushSignal('partial_manual_typing', 'human', 'human', -14, `Phần lớn mã nguồn được gõ trực tiếp (${Math.round(typedRatio * 100)}%)`, 'Có quá trình gõ và chỉnh sửa trực tiếp trên IDE.', `${telemetry.keystrokeEvents} lượt gõ`);
+    if (typedRatio >= 0.55 && extRatio < 0.20 && activeSec >= 18 && !uploaded) {
+      humanBehCredit += 34;
+      pushSignal('verified_manual_typing', 'human', 'human', -34, `Xác nhận tự gõ tay trực tiếp (${Math.round(typedRatio * 100)}% mã nguồn trong ${formatSecBrief(activeSec)})`, 'Học sinh gõ từng ký tự trực tiếp trên IDE web với nhịp độ tự nhiên.', `${telemetry.keystrokeEvents} lượt gõ · ${telemetry.backspaceEvents} lần sửa/xóa`);
+    } else if (typedRatio >= 0.35 && extRatio < 0.30 && activeSec >= 12 && !uploaded) {
+      humanBehCredit += 16;
+      pushSignal('partial_manual_typing', 'human', 'human', -16, `Phần lớn mã nguồn được gõ/chỉnh sửa trực tiếp (${Math.round(typedRatio * 100)}%)`, 'Có quá trình gõ và chỉnh sửa trực tiếp trên IDE.', `${telemetry.keystrokeEvents} lượt gõ`);
     }
-    if (editRatio >= 0.08 && telemetry.backspaceEvents >= 8 && extRatio < 0.35) humanBehCredit += 8;
-    if (runTests >= 2 && extRatio < 0.4) humanBehCredit += 5;
+    if (editRatio >= 0.06 && telemetry.backspaceEvents >= 6 && extRatio < 0.45) humanBehCredit += 10;
+    if (runTests >= 2 && extRatio < 0.50) humanBehCredit += 6;
 
     behaviorScore = uploaded
       ? null
-      : Math.round(clamp(behRaw - humanBehCredit * 0.6, 0, 100));
+      : Math.round(clamp(behRaw - humanBehCredit * 0.65, 0, 100));
 
     telemetrySummary = {
       totalElapsedSec: totalSec,
@@ -887,16 +979,16 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
     };
   }
 
-  // ---------------- G. OPTIONAL REFERENCE SIMILARITY ----------------
+  // ---------------- F. OPTIONAL REFERENCE SIMILARITY ----------------
   let refSimilarity = 0;
   if (options.referenceCode) {
     refSimilarity = computeCodeSimilarity(code, options.referenceCode);
-    if (refSimilarity >= 0.84 && activeCodeLines.length >= 16) {
-      pushSignal('high_ref_similarity', 'idiom', 'high', 22, `Cấu trúc trùng khớp cao với code mẫu (${Math.round(refSimilarity * 100)}%)`, 'Chuỗi token cấu trúc gần giống hệt lời giải chuẩn.', `Jaccard 5-shingle: ${Math.round(refSimilarity * 100)}%`);
+    if (refSimilarity >= 0.88 && activeCodeLines.length >= 18) {
+      pushSignal('high_ref_similarity', 'idiom', 'high', 20, `Cấu trúc trùng khớp rất cao với code mẫu (${Math.round(refSimilarity * 100)}%)`, 'Chuỗi token cấu trúc gần giống hệt lời giải chuẩn.', `Jaccard 5-shingle: ${Math.round(refSimilarity * 100)}%`);
     }
   }
 
-  // ---------------- H. CALIBRATED FUSION + MULTI-SIGNAL CROSS-VERIFICATION ----------------
+  // ---------------- G. FAIR CALIBRATED FUSION + ANTI-FALSE-POSITIVE GUARDRAILS ----------------
   let finalScore = staticScore;
   let source = 'static_only';
   let confidence = activeCodeLines.length >= 20 ? 'medium' : 'low';
@@ -912,49 +1004,54 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
     const extRatio = telemetrySummary?.externalPasteRatio || 0;
     const typedRatio = telemetrySummary?.typedRatio || 0;
 
-    if (typedRatio >= 0.65 && extRatio < 0.15 && (telemetrySummary?.activeEditSec || 0) >= 20) {
-      // Strong proof student hand-typed in web editor -> heavy false-positive shield
-      finalScore = Math.round(clamp(staticScore * 0.42 + behaviorScore * 0.20, 0, 52));
-      verificationNote = 'Đã kiểm duyệt: xác nhận gõ tay trực tiếp trên IDE web → giảm nguy cơ báo nhầm.';
+    if (typedRatio >= 0.55 && extRatio < 0.20 && (telemetrySummary?.activeEditSec || 0) >= 18) {
+      // Hand-typed in web editor -> strong false-positive shield
+      finalScore = Math.round(clamp(staticScore * 0.38 + behaviorScore * 0.15, 0, 44));
+      verificationNote = 'Đã kiểm duyệt: xác nhận gõ tay trực tiếp trên IDE web → chống báo nhầm.';
     } else if (externalIdePlausible) {
-      // Student was away long enough to legitimately code in Dev-C++ / VS Code!
-      // Trust static stylometry primarily, do NOT falsely flag natural HSG code!
-      if (staticScore <= 30) {
-        finalScore = Math.round(clamp(staticScore * 0.7 + 4, 0, 26));
-        verificationNote = 'Đã kiểm duyệt: thời gian ở ngoài đủ để tự code Dev-C++/VS Code & văn phong tự nhiên → An toàn.';
+      // Fair external Dev-C++ / VS Code / PDF paste: rely purely on static AI stylometry!
+      if (staticScore <= 34) {
+        finalScore = Math.round(clamp(staticScore * 0.65, 0, 24));
+        verificationNote = 'Đã kiểm duyệt công bằng: dán code có văn phong HSG tự nhiên (khớp tự code Dev-C++/VS Code) → An toàn.';
       } else {
-        // Away long enough, BUT code itself looks strongly AI-generated!
-        finalScore = Math.round(clamp(staticScore * 0.88 + 4, 0, 92));
-        verificationNote = 'Lưu ý: thời gian rời tab đủ lâu, nhưng văn phong mã nguồn mang nhiều đặc trưng AI — GV cần kiểm tra code.';
+        finalScore = Math.round(clamp(staticScore * 0.90 + 4, 0, 94));
+        verificationNote = 'Lưu ý: dán code có nhiều đặc trưng văn phong AI — GV nên kiểm tra mã nguồn.';
       }
-    } else if (hasImpossibleSpeedProof && staticScore >= 38) {
-      // DOUBLE PROOF: Physically impossible away-time paste + AI stylometry!
-      finalScore = Math.round(clamp(0.46 * staticScore + 0.54 * behaviorScore + 14, 72, 99));
-      verificationNote = 'Kiểm duyệt chéo đạt độ tin cậy cao: khớp đồng thời cả tốc độ dán bất khả thi lẫn văn phong AI.';
-    } else if (hasImpossibleSpeedProof && staticScore < 38) {
-      // Stripped comments / obfuscated rapid copy-paste -> still strongly flagged, slightly tempered below 90%
-      finalScore = Math.round(clamp(behaviorScore * 0.78 + staticScore * 0.30, 58, 88));
-      verificationNote = 'Phát hiện thời gian thoát tab quá ngắn so với độ dài code (nghi copy nguồn có sẵn / AI đã xóa chú thích).';
+    } else if (hasStrongFastPasteProof && staticScore >= 36) {
+      // DOUBLE PROOF: Rapid away->paste + clear AI stylometry!
+      finalScore = Math.round(clamp(0.48 * staticScore + 0.52 * behaviorScore + 14, 72, 99));
+      verificationNote = 'Kiểm duyệt chéo tin cậy cao: khớp đồng thời tốc độ dán bất thường lẫn văn phong AI.';
+    } else if (hasStrongFastPasteProof && staticScore < 36) {
+      // CRITICAL v3 ANTI-FALSE-POSITIVE RULE:
+      // If static code looks 100% natural Vietnamese HSG code (humanHits >= 1 or staticScore <= 12),
+      // NEVER scream red/orange just from a paste event — keep in Low/Medium range!
+      if (humanHits.length >= 1 || staticScore <= 12) {
+        finalScore = Math.round(clamp(16 + staticScore * 0.5 + behaviorScore * 0.22, 18, 42));
+        verificationNote = 'Đã giảm báo nhầm v3: có dán nhanh nhưng văn phong C++ hoàn toàn tự nhiên (khớp tự code ngoài / chép lại bài cũ).';
+      } else {
+        finalScore = Math.round(clamp(behaviorScore * 0.62 + staticScore * 0.45, 42, 68));
+        verificationNote = 'Có dấu hiệu dán nhanh sau khi rời tab nhưng ít dấu hiệu văn phong AI — GV nên xem thêm ngữ cảnh.';
+      }
     } else {
-      finalScore = Math.round(clamp(staticScore * 0.54 + behaviorScore * 0.46, 0, 96));
+      finalScore = Math.round(clamp(staticScore * 0.62 + behaviorScore * 0.38, 0, 95));
     }
   } else {
-    if (refSimilarity >= 0.84 && activeCodeLines.length >= 16) {
-      finalScore = Math.round(clamp(staticScore + 18, 0, 96));
+    if (refSimilarity >= 0.88 && activeCodeLines.length >= 18) {
+      finalScore = Math.round(clamp(staticScore + 16, 0, 95));
     }
     if (distinctStaticCategories.size >= 2 && staticScore >= 60) confidence = 'high';
   }
 
-  // CROSS-VERIFICATION GUARDRAIL: prevent >= 70% high-risk flags from a single weak isolated signal!
-  if (finalScore >= 70 && distinctPositiveCategories.size < 2 && !hasImpossibleSpeedProof) {
-    finalScore = Math.min(finalScore, 62);
+  // CROSS-VERIFICATION GUARDRAIL: never flag >= 70% from a single isolated signal!
+  if (finalScore >= 70 && distinctPositiveCategories.size < 2) {
+    finalScore = Math.min(finalScore, 60);
     confidence = 'medium';
     verificationNote = verificationNote || 'Kiểm duyệt chéo: mới chỉ có 1 nhóm tín hiệu đơn lẻ → giữ mức trung bình để tránh báo oan.';
   }
 
-  // Short-code protection: tiny beginner problems (<= 11 active lines) capped unless strong double proof
-  if (activeCodeLines.length <= 11 && !(hasImpossibleSpeedProof && distinctStaticCategories.size >= 1)) {
-    finalScore = Math.min(finalScore, 48);
+  // Short-code protection: tiny beginner problems (<= 12 active lines)
+  if (activeCodeLines.length <= 12 && !(hasStrongFastPasteProof && distinctStaticCategories.size >= 2)) {
+    finalScore = Math.min(finalScore, 42);
   }
 
   signals.sort((a, b) => b.weight - a.weight);
@@ -964,7 +1061,7 @@ export function analyzeSubmissionForAI(rawCode, telemetry = null, options = {}) 
   const topReasons = topPositive.length
     ? topPositive.map(x => x.label).join(' · ')
     : (externalIdePlausible
-        ? 'Thời gian rời tab hợp lý (Dev-C++/VS Code ngoài) & phong cách tự nhiên'
+        ? 'Phong cách C++ tự nhiên (tương thích Dev-C++/VS Code ngoài)'
         : signals.some(x => x.weight < 0)
           ? 'Phong cách & thao tác gõ tự nhiên như học sinh tự làm'
           : 'Không phát hiện dấu hiệu AI bất thường');

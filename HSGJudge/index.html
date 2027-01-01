@@ -3,8 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content" />
-  <meta name="theme-color" content="#2563eb" />
-  <title>HSG·OJ — Hệ thống Chấm Bài HSG Tin Học THPT (C++17 · 20 Tests)</title>
+  <meta name="theme-color" content="#0f172a" />
+  <meta name="description" content="HSG·OJ — Hệ thống Luyện Thi &amp; Chấm Bài HSG Tin Học THPT C++17 (1.390+ bài · 17 Kỳ thi · 63 Tỉnh/TP · 20 Tests/Bài)" />
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg?v=20270101c" />
+  <link rel="apple-touch-icon" href="./assets/favicon.svg?v=20270101c" />
+  <title>HSG·OJ VIP — Hệ thống Chấm Bài HSG Tin Học THPT (C++17 · 20 Tests)</title>
 
   <!-- Offline KaTeX -->
   <link rel="stylesheet" href="./vendor/katex/katex.min.css" />
@@ -21,9 +24,9 @@
   <script src="./vendor/codemirror/closebrackets.js"></script>
   <script src="./vendor/codemirror/active-line.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20270101b" />
+  <link rel="stylesheet" href="./styles.css?v=20270101c" />
   <link rel="modulepreload" href="./security-guard.js?v=20261231g" />
-  <script type="module" src="./app.js?v=20270101b"></script>
+  <script type="module" src="./app.js?v=20270101c"></script>
 </head>
 <body>
 
@@ -31,18 +34,42 @@
   <header class="navbar">
     <div class="nav-left">
       <button type="button" id="btnMobileMenu" class="mobile-menu-btn" aria-label="Mở menu điều hướng" aria-expanded="false">☰</button>
-      <a href="#/home" class="brand">
-        <span class="brand-mark">&lt;/&gt;</span>
-        <span>HSG·OJ <span class="brand-tag">C++17</span></span>
+      <a href="#/home" class="brand brand-vip" title="HSG·OJ — Đấu Trường HSG Tin Học THPT">
+        <span class="brand-emblem-slot">
+          <svg class="hsg-brand-emblem" viewBox="0 0 128 128" width="32" height="32" fill="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="nbBg" x1="12" y1="8" x2="116" y2="120" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#090f24"/><stop offset="50%" stop-color="#172554"/><stop offset="100%" stop-color="#1e1b4b"/>
+              </linearGradient>
+              <linearGradient id="nbRim" x1="14" y1="6" x2="114" y2="122" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef08a"/><stop offset="34%" stop-color="#f59e0b"/><stop offset="68%" stop-color="#38bdf8"/><stop offset="100%" stop-color="#c084fc"/>
+              </linearGradient>
+              <linearGradient id="nbBolt" x1="54" y1="22" x2="74" y2="94" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#fef9c3"/><stop offset="50%" stop-color="#fbbf24"/><stop offset="100%" stop-color="#f97316"/>
+              </linearGradient>
+            </defs>
+            <path d="M64 6L114 26V64C114 93.5 92.8 113.2 64 122C35.2 113.2 14 93.5 14 64V26L64 6Z" fill="url(#nbBg)" stroke="url(#nbRim)" stroke-width="5" stroke-linejoin="round"/>
+            <polygon points="64,17 67.2,24 74.8,24.6 69,29.6 70.8,37 64,33 57.2,37 59,29.6 53.2,24.6 60.8,24" fill="url(#nbBolt)"/>
+            <path d="M47 48L29 65L47 82" stroke="#38bdf8" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M81 48L99 65L81 82" stroke="#c084fc" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+            <path d="M71 42L55.5 66.5H67.5L56.5 91L76.5 61.5H64L71 42Z" fill="url(#nbBolt)"/>
+            <circle cx="64" cy="102" r="4" fill="#fbbf24"/>
+          </svg>
+        </span>
+        <span class="brand-text-wrap">
+          <span class="brand-name-vip">HSG<span class="brand-dot-vip">·</span>OJ</span>
+          <span class="brand-tag brand-tag-vip">C++17</span>
+        </span>
       </a>
       <nav class="nav-links" id="mainNav">
         <a class="nav-link" href="#/home" data-route="home">Trang chủ</a>
         <a class="nav-link" href="#/map" data-route="map">🗺 Bản đồ</a>
         <a class="nav-link" href="#/roadmap" data-route="roadmap">🧭 Lộ trình</a>
         <a class="nav-link" href="#/problems" data-route="problems">📚 Bài tập</a>
-        <a class="nav-link" href="#/contests" data-route="contests">Kỳ thi</a>
+        <a class="nav-link" href="#/contests" data-route="contests">⚔ Kỳ thi</a>
         <a class="nav-link" href="#/submissions" data-route="submissions">Bài nộp</a>
         <a class="nav-link" href="#/standings" data-route="standings">🏆 Xếp hạng</a>
+        <a class="nav-link" href="#/guide" data-route="guide">📖 Hướng dẫn</a>
         <a class="nav-link" href="#/profile" data-route="profile">👤 Hồ sơ</a>
         <a class="nav-link admin-link" id="adminNavLink" href="#/admin" data-route="admin" style="display:none;">⚙ Quản trị</a>
         <a class="nav-link proctor-link" id="proctorNavLink" href="#/proctor" data-route="proctor" style="display:none;">👁 Giám sát thi</a>
@@ -78,7 +105,7 @@
   <!-- REAL EXAM PROCTORED TOP BAR (VISIBLE ONLY DURING REAL EXAM MODE) -->
   <div id="realExamBanner" class="real-exam-banner" style="display:none;">
     <div class="real-exam-left">
-      <span class="proctor-live-pill"><span class="pulse-dot"></span> PHÒNG THI THẬT</span>
+      <span class="proctor-live-pill"><span class="pulse-dot"></span> PHÒNG THI THẬT · ×10 ĐIỂM</span>
       <strong id="realExamTitle">Đề 01</strong>
       <span id="realExamTimer" class="mono real-exam-timer">03:00:00</span>
       <span id="realExamViolBadge" class="badge badge-AC">Vi phạm: 0/5</span>
@@ -193,10 +220,13 @@
       </div>
       <div style="font-size:13.2px;color:var(--text);line-height:1.6;">
         <p style="margin-top:0;">Bạn chuẩn bị bước vào chế độ <strong>Thi Thật có Giám thị quan sát trực tiếp (RTDB)</strong> cho <strong id="realExamTargetName">Đề 01</strong>:</p>
+        <div class="callout" style="margin:8px 0 10px 0;border-left-color:#f59e0b;background:rgba(245,158,11,0.1);padding:8px 12px;">
+          <strong>🏆 PHẦN THƯỞNG HỆ SỐ ×10 XẾP HẠNG:</strong> Mọi bài làm đạt điểm / AC trong <strong>Phòng Thi Thật</strong> sẽ được <strong>NHÂN ×10 ĐIỂM XẾP HẠNG</strong> (cộng thẳng điểm thưởng ×10 vào Bảng Xếp Hạng &amp; mở khóa Danh hiệu <em>⚔ Chiến Thần Thi Thật</em>)!
+        </div>
         <ul style="padding-left:18px;margin:8px 0 12px 0;">
           <li><strong>Khóa Toàn màn hình:</strong> Bắt buộc duy trì chế độ toàn màn hình. Thoát toàn màn hình sẽ bị tạm khóa bài và ghi nhận vi phạm.</li>
           <li><strong>Chặn công cụ gian lận:</strong> Vô hiệu hóa <code class="inline">F12</code>, <code class="inline">Ctrl+Shift+I/J/C</code>, <code class="inline">Ctrl+U</code>, chuột phải, chuyển tab/cửa sổ, dán code từ bên ngoài và tải file <code class="inline">.cpp</code>.</li>
-          <li><strong>Ẩn toàn bộ Đáp án &amp; Xếp hạng:</strong> Chỉ được làm 3 bài của đề thi hiện tại (chấm điểm tự động theo từng test).</li>
+          <li><strong>Ẩn toàn bộ Đáp án &amp; Xếp hạng:</strong> Chỉ được làm các bài của đề thi hiện tại (chấm điểm tự động theo từng test).</li>
           <li><strong>Giám thị quan sát trực tiếp:</strong> Toàn bộ code bạn đang viết và nhật ký vi phạm được truyền theo thời gian thực về màn hình Admin. Quá số lần vi phạm tối đa sẽ tự động <strong>khóa bài thi</strong>.</li>
         </ul>
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
