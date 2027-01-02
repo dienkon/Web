@@ -35,7 +35,8 @@ export function gasVisualState(v: VesselState) {
   const bubbleRate = reactionBubbleRate(v);
   const visibleMap = new Map<string, { formula: string; mol_s: number; color: string; molarMass: number }>();
   for (const [rawFormula, rate] of Object.entries(v.gasFlux?.escaped_mol_s ?? {})) {
-    const mol_s = !v.isShattered && !v.isSealed && Number.isFinite(rate) ? Math.max(0, rate) : 0;
+    const vented = 1 - (v.gasFlux?.collectedFraction ?? 0);
+    const mol_s = !v.isShattered && !v.isSealed && Number.isFinite(rate) ? Math.max(0, rate * vented) : 0;
     // Chained atmospheric headspace oxidation: colorless NO(g) escaping into open O2 air
     // oxidizes stoichiometrically (2NO + O2 -> 2NO2) into visible reddish-brown NO2 vapor.
     let formula = rawFormula;

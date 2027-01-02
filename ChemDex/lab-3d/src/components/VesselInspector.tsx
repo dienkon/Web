@@ -1,7 +1,7 @@
 import { freePrecipitateCohorts } from '../science/freePrecipitateCohorts';
 import { metalSurfaceAppearances } from '../science/metalSurfaceAppearance';
 import { SolidObservation } from './SolidObservation';
-import { GasObservation } from './GasObservation';
+import { CollectedSample, GasObservation } from './GasObservation';
 import { quickHeatPatch, quickHeatTarget, roomTemperature } from '../engine/quickHeat';
 import { AluminumGelMeter } from './AluminumGelMeter';
 import { shardManager } from '../damage/Shards';
@@ -57,6 +57,10 @@ export function VesselInspector() {
   const invertVolumetricFlask = useAppStore(s => s.invertVolumetricFlask);
   const toggleCondenserWater = useAppStore(s => s.toggleCondenserWater);
   const sealVessel = useAppStore(s => s.sealVessel);
+  const collecting = useAppStore(s => !!vessel && s.gasTubeIds.some(id => {
+    const tube = s.gasTubes[id];
+    return tube?.collect && (tube.targetVesselId === vessel.id || tube.sourceVesselId === vessel.id);
+  }));
   const toggleGripWithTongs = useAppStore(s => s.toggleGripWithTongs);
   const placeTestTubeInRack = useAppStore(s => s.placeTestTubeInRack);
   const removeTestTubeFromRack = useAppStore(s => s.removeTestTubeFromRack);
@@ -175,11 +179,11 @@ export function VesselInspector() {
       : universal?.hasAqueous ? t('Insufficient data', 'Chưa đủ dữ liệu') : t('No aqueous phase', 'Chưa có pha nước');
   };
 
-  const adjustTemperature = (action: 'warm' | 'cool') => {
+  const adjustTemperature = (action: 'warm' | 'cool', target?:number) => {
     const state = useAppStore.getState();
     const current = state.vessels[vessel.id];
     if (!current || state.pouringChemical || state.isMixing) return;
-    const patch = quickHeatPatch(current, action);
+    const patch = quickHeatPatch(current, action, target);
     if (patch) setVesselState(current.id, patch);
   };
 
@@ -242,6 +246,7 @@ export function VesselInspector() {
       </div>
 
       <BenchControls key={vessel.id} vessel={vessel} running={!!activeKineticsEntry} />
+      <CollectedSample vessel={vessel} en={language==='en'} />
       <ManualGasTest key={`gas-${vessel.id}`} v={vessel} />
       <LibrarySpecimenControls key={`specimen-${vessel.id}`} vesselId={vessel.id} />
 
@@ -278,7 +283,7 @@ export function VesselInspector() {
         {/* Volume Fill */}
         <div className="bg-slate-50 p-2.5 rounded-xl border border-slate-200/80 flex flex-col justify-between">
           <div className="flex items-center justify-between text-[11px] text-slate-500 font-medium">
-            <span className="flex items-center gap-1"><Gauge size={12} /> {t('Volume', 'Thể tích')}</span>
+            <span className="flex items-center gap-1"><Gauge size={12} /> {vessel.gasCollector ? t('Liquid', 'Chất lỏng') : t('Volume', 'Thể tích')}</span>
             <span className="font-bold text-slate-700 font-mono">{fillPercentage}%</span>
           </div>
           <div className="mt-1.5">
@@ -333,6 +338,15 @@ export function VesselInspector() {
         </div>
       </div>
 
+      {vessel.mass_g > 0 && !vessel.isSealed && !vessel.isLocked && (
+        <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-sky-800">
+          <Snowflake size={13}/> {t('Chill to', 'Làm lạnh đến')}
+          {[10,0].map(temp => <button key={temp} type="button" data-testid={'sample-chill-'+temp}
+            className="px-3 py-1.5 rounded-lg border border-sky-200 bg-sky-50 font-semibold disabled:opacity-40"
+            disabled={quickHeatTarget(vessel,'cool',temp)===null}
+            onClick={()=>adjustTemperature('cool',temp)}>{temp} °C</button>)}
+        </div>
+      )}
       {/* pH Indicator Pill */}
       <CopperAmmoniaReadout vessel={vessel} language={language} />
       <LandoltClockReadout vessel={vessel} language={language} />
@@ -824,7 +838,11 @@ export function VesselInspector() {
             </div>
           )}
 
-          <button
+          {collecting ? <button type="button"
+            className="w-full rounded-lg bg-cyan-100 text-cyan-900 text-xs font-semibold py-2"
+            onClick={()=>useAppStore.getState().setGasTubePanelOpen(true)}>
+            {t('Manage collector', 'Quản lý bộ thu khí')}
+          </button> : <button
             onClick={() => sealVessel(vessel.id)}
             className={`w-full py-1.5 px-3 rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 transition-colors shadow-2xs cursor-pointer ${
               vessel.isSealed 
@@ -834,7 +852,7 @@ export function VesselInspector() {
           >
             <Lock size={13} />
             <span>{vessel.isSealed ? t('Remove Stopper (Vent Pressure)', 'Tháo nút cao su (Xả khí)') : t('Seal Vessel with Stopper', 'Đậy kín nút cao su')}</span>
-          </button>
+          </button>}
         </div>
       )}
 

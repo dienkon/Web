@@ -209,10 +209,11 @@ export function WorkbenchToolbar() {
         setSettingsOpen(false);
       }}
       className={`${button} ${gasTubePanelOpen || gasTubeCount > 0 ? 'bg-cyan-600 text-white hover:bg-cyan-700 shadow-sm' : ''}`}
-      title={t('Connect 3D gas delivery tubes & gas cylinders', uiText('Gắn ống dẫn khí giữa các bình hoặc từ bình nén khí'))}
+      aria-label={t('Collect and transfer gas', 'Thu khí và dẫn khí')}
+      title={t('Collect and transfer gas', 'Thu khí và dẫn khí')}
     >
       <Wind size={14} className={gasTubePanelOpen || gasTubeCount > 0 ? 'text-white' : 'text-cyan-600'} />
-      <span className="hidden lg:inline">{t('Gas Tube', uiText('Ống dẫn khí'))}</span>
+      <span className="hidden lg:inline">{t('Gas tools', uiText('Thu khí'))}</span>
       {gasTubeCount > 0 && (
         <span className="rounded-full bg-white/25 px-1.5 py-0.2 text-[9px] font-bold text-white">
           {gasTubeCount}
@@ -249,7 +250,7 @@ export function WorkbenchToolbar() {
       </button>}
       <select aria-label={t('Simulation speed', 'Tốc độ mô phỏng')} value={timeScale} onChange={event => setTimeScale(Number(event.target.value))}
         className="h-8 rounded-lg border border-slate-200 bg-slate-50 px-1 text-xs font-semibold text-slate-600">
-        {Array.from(new Set([1, 2, 5, timeScale])).sort((a,b) => a-b).map(speed => <option key={speed} value={speed}>{speed}×</option>)}
+        {Array.from(new Set([0.5, 1, 2, 5, timeScale])).sort((a,b) => a-b).map(speed => <option key={speed} value={speed}>{speed}×</option>)}
       </select>
       <div ref={settingsRoot} className="relative">
         <button ref={settingsButton} className={`${button} ${settingsOpen ? 'lab-control-active' : ''}`} onClick={() => setSettingsOpen(value => !value)}

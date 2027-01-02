@@ -8,17 +8,17 @@ export function roomTemperature(v: VesselState) {
 
 /** Instant controls deliver one sensible heat budget. Sustained heating and
  * vapor transport belong to the burner/plate simulation on subsequent ticks. */
-export function quickHeatTarget(v: VesselState, action: 'warm' | 'cool', requested = v.temperature_c + 35) {
+export function quickHeatTarget(v: VesselState, action: 'warm' | 'cool', requested?:number) {
   if (v.isShattered || v.isLocked || v.isSealed || !(v.mass_g > 0) || !v.contents.length) return null;
   if (action === 'cool') {
-    const target = roomTemperature(v);
+    const target = requested === undefined ? roomTemperature(v) : Math.max(0, requested);
     return target < v.temperature_c ? target : null;
   }
   // Unsupported mixtures still have sensible heat capacity. The shortcut
   // ceiling is not an estimate of their boiling point.
   const boiling = waterPhaseMasses(v).liquid_g > 0 ? aqueousBoilingPoint(v) : NaN;
   const max = Number.isFinite(boiling) ? Math.min(100, boiling) : 100;
-  const target = Math.min(requested, max);
+  const target = Math.min(requested ?? v.temperature_c + 35, max);
   return target > v.temperature_c + 1e-8 ? target : null;
 }
 

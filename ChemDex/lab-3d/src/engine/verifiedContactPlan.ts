@@ -74,6 +74,21 @@ export function glucoseCopperProgram(vessel: VesselState) {
 /** Heat/catalyst-driven chemistry must enter a progressive ledger before the
  * instantaneous native solver consumes all reagents at once. */
 export function planConditionedContact(vessel: VesselState, language: Language, isHeated: boolean) {
+  // The native solver emits the entire gas inventory at first contact. Use
+  // the surface ledger so each pulse corresponds to copper actually consumed.
+  // The shared program checks the acid grade against the initial mixture.
+  if (vessel.volume_ml > 0 && !vessel.isShattered &&
+    vessel.contents.some(c => availableReagent(c, 'Cu', 's')) &&
+    vessel.contents.some(c => availableReagent(c, 'HNO3', 'aq')) &&
+    vessel.contents.every(c => !availableInBulk(c) ||
+      ['Cu','HNO3','H2O','Cu(NO3)2','NO2','NO'].includes(identifySpecies(c.formula).formula))) {
+    for (const id of ['cu_hno3_conc', 'cu_hno3_dilute']) {
+      const program = getProgramById(id);
+      if (!program || residualContact(vessel,programInputs(program))) continue;
+      const plan = planKnownContact(program, vessel, language);
+      if (plan) return plan;
+    }
+  }
   // Keep the native multi-reaction solver for dissolved carbonate and
   // competing reagents. A finite chalk dose erodes at its wetted surface.
   if (vessel.volume_ml > 0 && !vessel.isShattered &&

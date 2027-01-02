@@ -166,6 +166,7 @@ import { reactionReplayProgress } from '../engine/reactionProgress';
 import { advanceCatalyticProgress } from '../engine/contactKinetics';
 import { stepObservation, traceMouth, probeActive } from '../engine/gasProbe';
 import { measureGasFlux } from '../engine/gasFlux';
+import { collectPulse, emptyGasReceiver, prepareGasReceiver, supportsGasCollection } from '../engine/gasCollection';
 import { etchGlass, hasGlassContact } from '../engine/glassEtch';
 import { advanceTorch, canApplyTorch, type Torch, type TorchLevel } from '../engine/benchTorch';
 import { supportsWaterSurface } from '../science/waterSurface';
@@ -767,6 +768,7 @@ export interface AppState {
   gasTubePanelOpen: boolean;
   setGasTubePanelOpen: (open: boolean) => void;
   connectGasTube: (config: {
+    collect?: boolean;
     sourceKind: 'vessel' | 'cylinder';
     sourceVesselId?: string;
     cylinderGas?: string;
@@ -2488,7 +2490,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const anyOpenGasTube = Object.values(state.gasTubes).some(tube => {
         if (!tube.valveOpen) return false;
         const target = state.vessels[tube.targetVesselId];
-        if (!target || target.isShattered || target.isSealed) return false;
+        if (!target || target.isShattered || (tube.collect ? !target.gasCollector : target.isSealed)) return false;
         if (tube.sourceKind === 'cylinder') return (tube.cylinderRemaining_ml ?? 0) > 0.01;
         const src = tube.sourceVesselId ? state.vessels[tube.sourceVesselId] : undefined;
         return ((gasTubePendingPackets.get(tube.id)?.mol ?? 0) > 1e-7)
@@ -3262,9 +3264,24 @@ export const useAppStore = create<AppState>((set, get) => {
       const newGasTubes = { ...state.gasTubes };
       const gasTubeFlushes: Array<{ tubeId: string; targetId: string; gasFormula: string; volume_ml: number }> = [];
       const wallNowMs = Date.now();
+      let collected = false;
       for (const tube of Object.values(state.gasTubes)) {
         if (!tube.valveOpen) continue;
         const target = newVessels[tube.targetVesselId];
+        if (tube.collect && tube.sourceVesselId) {
+          const src = newVessels[tube.sourceVesselId];
+          if (!src || !target || newKinetics[target.id]) continue;
+          const packet = collectPulse(src, target);
+          if (packet) {
+            newVessels[src.id] = packet.source;
+            newVessels[target.id] = packet.receiver;
+            newGasTubes[tube.id] = { ...tube, activeGasFormula:packet.formula,
+              delivered_mol:tube.delivered_mol+packet.mol, delivered_ml:tube.delivered_ml+packet.ml,
+              valveOpen:!packet.full, lastPulseAt_ms:wallNowMs };
+            collected = gasTubesUpdated = vesselsUpdated = true;
+          }
+          continue;
+        }
         if (!target || target.isShattered || target.isSealed) continue;
         if (tube.sourceKind === 'vessel') {
           const src = tube.sourceVesselId ? newVessels[tube.sourceVesselId] : undefined;
@@ -3373,7 +3390,7 @@ export const useAppStore = create<AppState>((set, get) => {
           ...(gasTubesUpdated ? { gasTubes: newGasTubes } : {}),
           ...(historyChanged ? { reactionHistory: updatedReactionHistory } : {}),
         });
-        if (surfaceUpdates.size) debounceSaveLocalState(get().vessels, get().burners);
+        if (surfaceUpdates.size || collected) debounceSaveLocalState(get().vessels, get().burners);
         if (spillChanged && now - lastSpillCheckpoint >= 2000) {
           lastSpillCheckpoint = now;
           debounceSaveLocalState(get().vessels, get().burners);
@@ -3659,6 +3676,7 @@ export const useAppStore = create<AppState>((set, get) => {
         }
         if (state.isSealed) { next.gasProbe = undefined; next.probeAir = undefined; }
         if (state.isSealed === false) {
+          next.gasCollector = undefined;
           if (currentVessel.isSealed) next.probeAir = traceMouth(next, undefined, 0.1, true);
           const history = waterVaporReleasedHistoryG(next), escapedBefore = next.escapedGas_g ?? {};
           const vent = projectEscapedGas(next);
@@ -4384,6 +4402,10 @@ export const useAppStore = create<AppState>((set, get) => {
     sealVessel: (id) => {
       const v = get().vessels[id];
       if (!v || v.isShattered || v.isLocked) return;
+      if (Object.values(get().gasTubes).some(t => t.collect && (t.sourceVesselId === id || t.targetVesselId === id))) {
+        get().showToast(get().language === 'en' ? 'Disconnect the collector first.' : 'Tháo ống thu khí trước khi đổi nút bình.', 'warning');
+        return;
+      }
       labSound.playTap();
       get().setVesselState(id, { isSealed: !v.isSealed });
     },
@@ -5989,6 +6011,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       const prev = stepUndo();
       if (prev) {
+        for (const tube of Object.values(get().gasTubes)) if (tube.collect) get().disconnectGasTube(tube.id);
         useInstrumentStore.getState().clearPipettePresentations();
         useInstrumentStore.getState().clearBurettePresentations();
         experimentEngine.restoreContamination(prev.snapshot.materials?.toolContamination);
@@ -6027,6 +6050,7 @@ export const useAppStore = create<AppState>((set, get) => {
       }
       const next = stepRedo();
       if (next) {
+        for (const tube of Object.values(get().gasTubes)) if (tube.collect) get().disconnectGasTube(tube.id);
         useInstrumentStore.getState().clearPipettePresentations();
         useInstrumentStore.getState().clearBurettePresentations();
         experimentEngine.restoreContamination(next.snapshot.materials?.toolContamination);
@@ -6288,10 +6312,26 @@ export const useAppStore = create<AppState>((set, get) => {
     gasTubes: {},
     gasTubeIds: [],
     gasTubePanelOpen: false,
-    setGasTubePanelOpen: (open) => set({ gasTubePanelOpen: open }),
-    connectGasTube: ({ sourceKind, sourceVesselId, cylinderGas, targetVesselId, flowRate_ml_s = 12, cylinderCapacity_ml = 600 }) => {
+    setGasTubePanelOpen: (open) => set({ gasTubePanelOpen: open,
+      ...(open && typeof window !== 'undefined' && window.innerWidth < 1024
+        ? {leftSidebarOpen:false, rightSidebarOpen:false} : {}) }),
+    connectGasTube: ({ sourceKind, sourceVesselId, cylinderGas, targetVesselId, collect = false, flowRate_ml_s = 12, cylinderCapacity_ml = 600 }) => {
       const state = get();
       const target = state.vessels[targetVesselId];
+      if (collect && (sourceKind !== 'vessel' || !emptyGasReceiver(target) || !sourceVesselId ||
+        !supportsGasCollection(state.vessels[sourceVesselId]) || state.activeKinetics[targetVesselId] ||
+        state.pouringChemical || state.isMixing || state.isPouring || state.pendingDispense ||
+        state.inFlightPours.some(p => p.targetId === targetVesselId))) {
+        state.showToast(state.language==='en' ? 'Choose an open source and an empty receiver before pouring.' :
+          'Chọn bình nguồn đang mở và bình nhận trống trước khi rót.', 'warning');
+        return null;
+      }
+      if (Object.values(state.gasTubes).some(t =>
+        (t.collect || collect) && (t.targetVesselId===targetVesselId || t.sourceVesselId===targetVesselId ||
+          (sourceVesselId && (t.sourceVesselId===sourceVesselId || t.targetVesselId===sourceVesselId))))) {
+        state.showToast(state.language==='en' ? 'Disconnect the existing tube first.' : 'Tháo ống cũ trước khi nối bộ thu khí.', 'warning');
+        return null;
+      }
       if (!target || target.isShattered || target.isSealed) {
         get().showToast(uiText('Bình nhận khí phải đang mở và còn nguyên vẹn.'), 'warning');
         return null;
@@ -6315,6 +6355,7 @@ export const useAppStore = create<AppState>((set, get) => {
       const id = `tube_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
       const conn: GasTubeConnection = {
         id,
+        collect,
         sourceKind,
         sourceVesselId: sourceKind === 'vessel' ? sourceVesselId : undefined,
         cylinderGas: sourceKind === 'cylinder' ? cylinderGas : undefined,
@@ -6329,7 +6370,8 @@ export const useAppStore = create<AppState>((set, get) => {
       };
       set(s => {
         const next = { ...s.gasTubes, [id]: conn };
-        return { gasTubes: next, gasTubeIds: Object.keys(next) };
+        return { gasTubes: next, gasTubeIds: Object.keys(next),
+          ...(collect ? { vessels: {...s.vessels, [targetVesselId]:prepareGasReceiver(target)} } : {}) };
       });
       (labSound as unknown as { playGasValveToggle?: (open: boolean) => void }).playGasValveToggle?.(true);
       return id;
@@ -6346,6 +6388,7 @@ export const useAppStore = create<AppState>((set, get) => {
     toggleGasTubeValve: (id) => {
       const cur = get().gasTubes[id];
       if (!cur) return;
+      if (cur.collect && !cur.valveOpen && (get().vessels[cur.targetVesselId]?.sealedHeadspace?.background_mol ?? 0) <= 1e-12) return;
       const nextOpen = !cur.valveOpen;
       set(s => ({
         gasTubes: {

@@ -6,19 +6,28 @@ import { createServer } from 'vite';
 const dir = process.env.AUDIT_DIR || '../outputs/drag343';
 fs.mkdirSync(dir, { recursive: true });
 // Generate doses with BENCH_AUDIT=1 vitest run tests/manual_auto_catalog.test.ts.
-const cases = process.argv.includes('--feedback') ? [
-  ['permanganate_aq_chloride', ['KMnO4', 'HCl (conc)'], 'kmno4_hcl'],
-  ['permanganate_s_chloride', ['KMnO4 (solid)', 'HCl (conc)'], 'kmno4_hcl'],
-  ['permanganate_aq_iron', ['KMnO4', 'FeSO4', 'H2SO4 (dil)'], 'feso4_kmno4_h2so4'],
-  ['permanganate_s_iron', ['KMnO4 (solid)', 'FeSO4', 'H2SO4 (dil)'], 'feso4_kmno4_h2so4'],
-  ['glass_hf', ['HF']],
-  ['cl2_fecl2', ['Cl2', 'FeCl2'], 'cl2_fecl2'],
-  ['cl2_na2so3', ['Cl2', 'Na2SO3'], 'cl2_na2so3'],
-  ['cl2_koh', ['Cl2', 'KOH'], 'cl2_koh'],
-  ['br2_naoh', ['Br2', 'NaOH'], 'br2_naoh'],
-  ['br2_koh', ['Br2', 'KOH'], 'br2_koh'],
-].map(([key, stocks, id]) => ({key, stocks, seen:id?[id]:[]}))
-  : JSON.parse(fs.readFileSync('../.cache/manual-results.json', 'utf8'));
+const collect = process.argv.includes('--collect');
+const cases = collect
+  ? [
+      { key: 'cu_hno3_conc', stocks: ['Cu', 'HNO3 (conc)'], seen: ['cu_hno3_conc'], gas: 'NO2' },
+      { key: 'cu_hno3_dil', stocks: ['Cu', 'HNO3 (dil)'], seen: ['cu_hno3_dilute'], gas: 'NO' },
+      { key: 'caco3_hcl', stocks: ['CaCO3', 'HCl (dil)'], seen: ['caco3_hcl_gas'], gas: 'CO2' },
+      { key: 'zn_hcl', stocks: ['Zn', 'HCl (dil)'], seen: ['zn_hcl'], gas: 'H2' },
+    ]
+  : process.argv.includes('--feedback')
+    ? [
+        ['permanganate_aq_chloride', ['KMnO4', 'HCl (conc)'], 'kmno4_hcl'],
+        ['permanganate_s_chloride', ['KMnO4 (solid)', 'HCl (conc)'], 'kmno4_hcl'],
+        ['permanganate_aq_iron', ['KMnO4', 'FeSO4', 'H2SO4 (dil)'], 'feso4_kmno4_h2so4'],
+        ['permanganate_s_iron', ['KMnO4 (solid)', 'FeSO4', 'H2SO4 (dil)'], 'feso4_kmno4_h2so4'],
+        ['glass_hf', ['HF']],
+        ['cl2_fecl2', ['Cl2', 'FeCl2'], 'cl2_fecl2'],
+        ['cl2_na2so3', ['Cl2', 'Na2SO3'], 'cl2_na2so3'],
+        ['cl2_koh', ['Cl2', 'KOH'], 'cl2_koh'],
+        ['br2_naoh', ['Br2', 'NaOH'], 'br2_naoh'],
+        ['br2_koh', ['Br2', 'KOH'], 'br2_koh'],
+      ].map(([key, stocks, id]) => ({ key, stocks, seen: id ? [id] : [] }))
+    : JSON.parse(fs.readFileSync('../.cache/manual-results.json', 'utf8'));
 if (process.argv.includes('--verify')) {
   for (const r of cases) validateDrops(r, JSON.parse(fs.readFileSync(dir + '/' + r.key + '.json', 'utf8')));
   console.log(cases.length, 'verified');
@@ -207,6 +216,15 @@ async function run(r) {
   }[key];
 
   await page.evaluate((r) => audit.reset(r), r);
+  if (collect) {
+    await page.getByLabel('Tốc độ mô phỏng').selectOption('0.5');
+    await page.getByTestId('toolbar-gas-tube-btn').click();
+    await page.getByTestId('gas-source-vessel-select').selectOption('beaker_1');
+    await page.getByTestId('gas-target-vessel-select').selectOption('flask_1');
+    await page.screenshot({ path: dir + '/' + key + '-setup.jpg' });
+    await page.getByTestId('gas-tube-connect-btn').click();
+    await page.waitForFunction(() => audit.g().gasTubeIds.length === 1);
+  }
   for (const [i, f] of r.stocks.entries()) {
     const flame = key.startsWith('flame_');
     const gas = r.gasPort && (await page.evaluate((f) => audit.findChemical(f).type === 'gas', f));
@@ -297,6 +315,34 @@ async function run(r) {
       await page.getByTestId('sample-warm').click();
   }
   await shot(key + '-0');
+  if (collect) {
+    const receipt = () =>
+      page.evaluate(() => {
+        const s = audit.g(),
+          tube = s.gasTubes[s.gasTubeIds[0]],
+          target = s.vessels.flask_1;
+        return {
+          scale: s.timeScale,
+          gas: tube.activeGasFormula,
+          ml: tube.delivered_ml,
+          mol: tube.delivered_mol,
+          held: target.mass_g,
+          exhaust: audit.v().escapedGas_g?.[tube.activeGasFormula],
+          sealed: target.isSealed,
+          rows: target.contents.map((c) => [c.formula, c.phase, c.moles]),
+        };
+      });
+    await page.waitForFunction(() => audit.g().vessels.flask_1.mass_g > 0, null, { timeout: 12000 });
+    const mid = await receipt();
+    await page.waitForFunction(() => !audit.g().activeKinetics.beaker_1, null, { timeout: 60000 });
+    const final = await receipt();
+    await page.getByTestId('toolbar-gas-tube-btn').click();
+    await page.getByTestId('gas-view-receiver').click();
+    await page.getByTestId('collected-sample').scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1500);
+    await page.screenshot({ path: dir + '/' + key + '-receiver.jpg', quality: 93 });
+    return { ...(await inspect()), mid, final };
+  }
   await page.evaluate(async (key) => {
     const slow = /tollens|_garden|_snake|volcano|fermentation|al_cuso4/.test(key);
     for (let i = 0; i < (slow ? 140 : 45); i++) {
@@ -305,7 +351,7 @@ async function run(r) {
     }
   }, key);
   if (process.argv.includes('--feedback')) {
-    await page.waitForFunction(() => !audit.g().activeKinetics.beaker_1, null, {timeout: 25000});
+    await page.waitForFunction(() => !audit.g().activeKinetics.beaker_1, null, { timeout: 25000 });
   }
   await shot(key + '-1');
   return inspect();
@@ -317,22 +363,36 @@ function validateDrops(r, data) {
     r.key,
   );
   assert(!data.error, data.error);
+  if (collect) {
+    const { mid, final } = data;
+    assert(mid.scale === 0.5 && final.scale === 0.5 && final.sealed && final.gas === r.gas);
+    assert(final.held > 0 && Math.abs(final.held - final.exhaust) < 1e-7, JSON.stringify(final));
+    assert(final.rows.some(([f, phase, n]) => f === r.gas && phase === 'g' && n > 0));
+    if (r.gas === 'NO2') assert(mid.ml > 0 && mid.ml < final.ml, JSON.stringify({ mid, final }));
+  }
   if (process.argv.includes('--feedback')) {
-    const has = (f) => data.contents.some(([formula,phase,n]) => formula === f && phase === 'aq' && n > 1e-9);
+    const has = (f) =>
+      data.contents.some(([formula, phase, n]) => formula === f && phase === 'aq' && n > 1e-9);
     assert.equal(data.active, undefined, r.key);
     if (r.key.endsWith('_iron')) {
       assert(has('Fe2(SO4)3') && has('MnSO4') && has('KMnO4'), r.key);
     } else if (r.key.endsWith('_chloride')) {
       assert(has('MnCl2') && data.chlorine_g > 0, r.key);
     } else {
-      const product = { cl2_fecl2: 'FeCl3', cl2_na2so3: 'Na2SO4', cl2_koh: 'KClO',
-        br2_naoh: 'NaBrO', br2_koh: 'KBrO', glass_hf: 'H2SiF6' };
+      const product = {
+        cl2_fecl2: 'FeCl3',
+        cl2_na2so3: 'Na2SO4',
+        cl2_koh: 'KClO',
+        br2_naoh: 'NaBrO',
+        br2_koh: 'KBrO',
+        glass_hf: 'H2SiF6',
+      };
       assert(has(product[r.key]), r.key);
     }
   }
   // Pouring in pulses can precipitate the hydroxide before the excess base dissolves it.
   if (r.key === 'glass_hf') {
-    assert(data.etched_g > 0 && data.contents.some(([f,,n])=>f==='H2SiF6' && n>0));
+    assert(data.etched_g > 0 && data.contents.some(([f, , n]) => f === 'H2SiF6' && n > 0));
   } else if (r.key === 'al2so43_naoh_excess') {
     assert(
       data.contents.some(([f, , n]) => f === 'Na[Al(OH)4]' && n > 1e-9),
@@ -351,7 +411,7 @@ function validateDrops(r, data) {
     assert.equal(data.color, indicator[r.key], r.key);
   }
 }
-const args = process.argv.slice(2).filter(arg => arg !== '--feedback');
+const args = process.argv.slice(2).filter((arg) => arg !== '--feedback' && arg !== '--collect');
 try {
   for (const r of cases) {
     const special =

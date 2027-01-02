@@ -124,6 +124,9 @@ export interface VesselState {
   probeAir?: import('../engine/gasProbe').Tracer;
   gasProbe?: import('../engine/gasProbe').Probe;
   gasFlux?: import('../engine/gasFlux').GasFlux;
+  /** Portion of the gross exhaust already moved into another vessel. */
+  recoveredGas_g?: number;
+  gasCollector?: boolean;
   hydrogenCombustion?: import('../engine/hydrogenExhaustCombustion').HydrogenExhaustCombustion;
   wallCondensation?: import('../engine/wallCondensation').WallCondensationState;
   effectsEnvironment?: Partial<import('../science/labEnvironment').LabEnvironment>;
@@ -542,6 +545,7 @@ export interface BenchPrepState {
 }
 
 export interface GasTubeConnection {
+  collect?: boolean;
   id: string;
   sourceKind: 'vessel' | 'cylinder';
   sourceVesselId?: string;

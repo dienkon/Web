@@ -64,7 +64,6 @@ interface SingleGasTubeProps {
 const SingleGasTube = React.memo(function SingleGasTube({ tube, index }: SingleGasTubeProps) {
   const sourceVessel = useAppStore(state => (tube.sourceVesselId ? state.vessels[tube.sourceVesselId] : undefined));
   const targetVessel = useAppStore(state => state.vessels[tube.targetVesselId]);
-  const sourceHasKinetics = useAppStore(state => !!(tube.sourceVesselId && state.activeKinetics[tube.sourceVesselId]));
   const toggleGasTubeValve = useAppStore(state => state.toggleGasTubeValve);
 
   const wispMeshRef = useRef<THREE.InstancedMesh>(null);
@@ -167,13 +166,16 @@ const SingleGasTube = React.memo(function SingleGasTube({ tube, index }: SingleG
 
   const isFlowingNow = tube.valveOpen && (
     (tube.sourceKind === 'cylinder' && (tube.cylinderRemaining_ml ?? 0) > 0.05)
-    || (tube.sourceKind === 'vessel' && (sourceHasKinetics || (!!tube.lastPulseAt_ms && Date.now() - tube.lastPulseAt_ms < 2200)))
+    || (tube.sourceKind === 'vessel' && !!sourceVessel?.gasFlux &&
+      (tube.collect ? !!sourceVessel.gasFlux.collectedFraction :
+        Object.values(sourceVessel.gasFlux.escaped_mol_s).some(rate=>rate>0)))
   );
 
   // Zero-allocation animation of tube wisps & rising sparge bubbles
   useFrame((_, delta) => {
     if (!layout) return;
-    const dt = Math.min(0.05, delta);
+    const {isSimulationPaused,timeScale} = useAppStore.getState();
+    const dt = isSimulationPaused ? 0 : Math.min(0.05, delta)*timeScale;
     const speedFactor = tube.sourceKind === 'cylinder' ? Math.max(0.45, tube.flowRate_ml_s / 14) : 0.95;
     if (isFlowingNow) {
       animPhaseRef.current = (animPhaseRef.current + dt * speedFactor) % 1000;
@@ -196,8 +198,8 @@ const SingleGasTube = React.memo(function SingleGasTube({ tube, index }: SingleG
     }
 
     if (bubbleMeshRef.current) {
-      bubbleMeshRef.current.visible = isFlowingNow;
-      if (isFlowingNow) {
+      bubbleMeshRef.current.visible = isFlowingNow && layout.submerged;
+      if (bubbleMeshRef.current.visible) {
         const [nx, ny, nz] = layout.nozzlePos;
         const riseSpan = Math.max(0.18, layout.liquidTopY - ny);
         for (let i = 0; i < BUBBLE_COUNT; i++) {

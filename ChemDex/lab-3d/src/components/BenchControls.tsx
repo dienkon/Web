@@ -14,6 +14,11 @@ export function BenchControls({ vessel: v, running }: { vessel: VesselState; run
   const [volume, setVolume] = useState('5');
   const [message, setMessage] = useState('');
   const en = useAppStore((s) => s.language === 'en');
+  const collector = useAppStore((s) =>
+    Object.values(s.gasTubes).find(
+      (t) => t.collect && (t.sourceVesselId === v.id || t.targetVesselId === v.id),
+    ),
+  );
   const t = (vi: string, eng: string) => (en ? eng : vi);
   if (
     v.isShattered ||
@@ -41,13 +46,22 @@ export function BenchControls({ vessel: v, running }: { vessel: VesselState; run
         </summary>
         <p className="my-2">
           {t(
-            'Khí thoát khỏi bình mở. Dùng cổng cấp để giữ khí trong mô phỏng. Chỉ dùng trong Lab ảo.',
-            'Open vessels vent gas. Use the simulated gas port to retain a sample. Simulation only.',
+            'Muốn thu khí từ phản ứng, gắn bộ thu trước khi thả hóa chất. Đóng buồng sẽ chặn thao tác rót. Chỉ dùng trong Lab ảo.',
+            'Attach a collector before adding stocks. Closing this chamber blocks pouring. Simulation only.',
           )}
         </p>
+        {(!v.isSealed || collector) && (
+          <button
+            type="button"
+            className={button + ' mr-1 mb-1'}
+            onClick={() => useAppStore.getState().setGasTubePanelOpen(true)}
+          >
+            {collector ? t('Quản lý bộ thu', 'Manage collector') : t('Thu khí', 'Collect gas')}
+          </button>
+        )}
         <button
           className={button}
-          disabled={running || v.isLocked}
+          disabled={running || v.isLocked || !!collector}
           onClick={() => {
             useAppStore.getState().sealVessel(v.id);
             setMessage('');
@@ -55,7 +69,7 @@ export function BenchControls({ vessel: v, running }: { vessel: VesselState; run
         >
           {v.isSealed ? t('Mở và xả khí', 'Open and vent') : t('Đóng buồng ảo', 'Close chamber')}
         </button>
-        {v.isSealed && (
+        {v.isSealed && !collector && (
           <div className="mt-2 space-y-2">
             <div className="flex items-center gap-1">
               <select
@@ -89,6 +103,18 @@ export function BenchControls({ vessel: v, running }: { vessel: VesselState; run
           </div>
         )}
       </details>
+      {collector?.sourceVesselId === v.id && (
+        <button
+          type="button"
+          data-testid="collector-progress"
+          onClick={() => useAppStore.getState().setGasTubePanelOpen(true)}
+          className="rounded-lg w-full bg-white border border-teal-200 px-2 py-2 text-left font-semibold tabular-nums text-teal-800"
+        >
+          {collector.valveOpen ? t('Thu khí', 'Collecting') : t('Đã dừng thu', 'Collection stopped')}
+          {' · '}
+          {collector.activeGasFormula} {collector.delivered_ml.toFixed(2)} mL
+        </button>
+      )}
       {message && <p role="status">{message}</p>}
       {candidates.map((p) => {
         const range = reactorRanges[p.id],

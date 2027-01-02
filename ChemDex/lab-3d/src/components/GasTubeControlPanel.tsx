@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Wind, Link2, Power, Trash2, X, Plus, Gauge } from 'lucide-react';
 import { useAppStore, CHEMICALS } from '../store/useAppStore';
 import { uiText } from '../utils/uiText';
+import { emptyGasReceiver, supportsGasCollection } from '../engine/gasCollection';
 
 export const GasTubeControlPanel = React.memo(function GasTubeControlPanel() {
   const isOpen = useAppStore(state => state.gasTubePanelOpen);
@@ -22,8 +23,9 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
   const setGasTubeFlowRate = useAppStore(state => state.setGasTubeFlowRate);
   const language = useAppStore(state => state.language);
 
-  const [mode, setMode] = useState<'vessel' | 'cylinder'>('vessel');
-  const [sourceVesselId, setSourceVesselId] = useState<string>('');
+  const [mode, setMode] = useState<'collect' | 'vessel' | 'cylinder'>('collect');
+  const [sourceVesselId, setSourceVesselId] = useState<string>(() =>
+    selectedVesselId && supportsGasCollection(vessels[selectedVesselId]) ? selectedVesselId : '');
   const [targetVesselId, setTargetVesselId] = useState<string>('');
   const [cylinderGas, setCylinderGas] = useState<string>('CO2');
   const [flowRate, setFlowRate] = useState<number>(14);
@@ -43,7 +45,13 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
   useEffect(() => {
     if (validVessels.length === 0) return;
     if (!sourceVesselId || !validVessels.some(v => v.id === sourceVesselId)) {
-      setSourceVesselId(validVessels[0].id);
+      setSourceVesselId((validVessels.find(supportsGasCollection) ?? validVessels[0]).id);
+      return;
+    }
+    if (mode === 'collect') {
+      const available = validVessels.filter(v => v.id!==sourceVesselId && emptyGasReceiver(v));
+      if (!available.some(v=>v.id===targetVesselId)) setTargetVesselId(available[0]?.id ?? '');
+      return;
     }
     const defaultTarget = (selectedVesselId && validVessels.some(v => v.id === selectedVesselId))
       ? selectedVesselId
@@ -55,20 +63,29 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
   }, [validVessels, selectedVesselId, sourceVesselId, targetVesselId, mode]);
 
   const isEn = language === 'en';
+  const current = mode === 'collect' && Object.values(gasTubes).find(t => t.collect && t.sourceVesselId === sourceVesselId);
   const canConnect = mode === 'cylinder'
     ? Boolean(targetVesselId && cylinderGas)
-    : Boolean(sourceVesselId && targetVesselId && sourceVesselId !== targetVesselId);
+    : Boolean(sourceVesselId && targetVesselId && sourceVesselId !== targetVesselId &&
+        (mode !== 'collect' || (supportsGasCollection(vessels[sourceVesselId]) && emptyGasReceiver(vessels[targetVesselId]) &&
+          !Object.values(gasTubes).some(t=>t.sourceVesselId===sourceVesselId || t.targetVesselId===sourceVesselId))));
 
   const handleConnect = () => {
     if (!canConnect) return;
-    connectGasTube({
-      sourceKind: mode,
-      sourceVesselId: mode === 'vessel' ? sourceVesselId : undefined,
+    const connected = connectGasTube({
+      sourceKind: mode === 'cylinder' ? 'cylinder' : 'vessel',
+      collect: mode === 'collect',
+      sourceVesselId: mode !== 'cylinder' ? sourceVesselId : undefined,
       cylinderGas: mode === 'cylinder' ? cylinderGas : undefined,
       targetVesselId,
       flowRate_ml_s: flowRate,
       cylinderCapacity_ml: 600,
     });
+    if (connected && mode === 'collect') {
+      setOpen(false);
+      useAppStore.getState().showToast(isEn ? 'Collector ready. Add stocks to the source.' :
+        'Đã gắn bộ thu. Thả hóa chất vào ' + vessels[sourceVesselId].name + '.', 'success');
+    }
   };
 
   return (
@@ -87,7 +104,7 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
               {isEn ? '3D Gas Delivery Tubes' : uiText('Hệ thống ống dẫn khí 3D')}
             </h3>
             <p className="text-[11px] text-slate-500">
-              {isEn ? 'Pipe gas between vessels or from a pressurized cylinder' : uiText('Dẫn khí giữa 2 bình hoặc sục trực tiếp từ bình nén khí')}
+              {isEn ? 'Collect a sample or transfer gas' : 'Thu mẫu vào bình trống hoặc dẫn khí vào dung dịch'}
             </p>
           </div>
         </div>
@@ -101,7 +118,11 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
       </div>
 
       {/* Mode Tabs */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 border border-slate-200/70 p-1">
+      <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-slate-100 border border-slate-200/70 p-1">
+        <button type="button" data-testid="gas-mode-collect" onClick={()=>setMode('collect')}
+          className={'rounded-lg py-1.5 px-1 text-xs font-semibold '+(mode==='collect'?'bg-white text-cyan-700 shadow-sm':'text-slate-600')}>
+          {isEn?'Collect gas':'Thu khí'}
+        </button>
         <button
           type="button"
           data-testid="gas-mode-vessel"
@@ -112,7 +133,7 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          {isEn ? 'Vessel → Vessel' : uiText('Nối 2 bình thí nghiệm')}
+          {isEn ? 'Transfer' : 'Dẫn khí'}
         </button>
         <button
           type="button"
@@ -124,17 +145,17 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
               : 'text-slate-600 hover:text-slate-900'
           }`}
         >
-          {isEn ? 'Gas Cylinder → Vessel' : uiText('Bình nén khí → Bình')}
+          {isEn ? 'Cylinder' : 'Bình nén'}
         </button>
       </div>
 
       {/* Connection Form */}
       <div className="space-y-2.5 rounded-xl border border-slate-200/90 bg-slate-50/85 p-3">
-        {mode === 'vessel' ? (
+        {mode !== 'cylinder' ? (
           <div className="grid grid-cols-2 gap-2">
             <div>
               <label className="block text-[10.5px] font-semibold text-slate-500 mb-1">
-                {isEn ? 'Gas Generator Vessel' : uiText('Bình sinh khí (có nút)')}
+                {isEn ? 'Source vessel' : 'Bình sinh khí'}
               </label>
               <select
                 data-testid="gas-source-vessel-select"
@@ -142,7 +163,7 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
                 onChange={e => setSourceVesselId(e.target.value)}
                 className="w-full rounded-lg border border-slate-300/90 bg-white px-2 py-1.5 text-xs text-slate-800 shadow-xs focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
               >
-                {validVessels.map(v => (
+                {validVessels.filter(v=>mode!=='collect'||supportsGasCollection(v)||v.id===sourceVesselId).map(v => (
                   <option key={v.id} value={v.id}>{v.name}</option>
                 ))}
               </select>
@@ -153,11 +174,13 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
               </label>
               <select
                 data-testid="gas-target-vessel-select"
-                value={targetVesselId}
+                value={current ? current.targetVesselId : targetVesselId}
+                disabled={!!current}
                 onChange={e => setTargetVesselId(e.target.value)}
                 className="w-full rounded-lg border border-slate-300/90 bg-white px-2 py-1.5 text-xs text-slate-800 shadow-xs focus:outline-none focus:border-cyan-500 focus:ring-2 focus:ring-cyan-500/15"
               >
-                {validVessels.map(v => (
+                {!current&&mode==='collect'&&!targetVesselId && <option value="">{isEn?'No empty vessel':'Thiếu bình trống'}</option>}
+                {validVessels.filter(v=>mode!=='collect'||(current && current.targetVesselId===v.id)||(v.id!==sourceVesselId && emptyGasReceiver(v))).map(v => (
                   <option key={v.id} value={v.id}>{v.name}</option>
                 ))}
               </select>
@@ -225,12 +248,16 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
           onClick={handleConnect}
           className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl bg-cyan-600 hover:bg-cyan-700 disabled:opacity-40 disabled:cursor-not-allowed py-2 text-xs font-semibold text-white shadow-sm transition-colors cursor-pointer"
         >
-          <Plus className="h-3.5 w-3.5" />
-          {isEn ? 'Connect 3D Delivery Tube' : uiText('Gắn ống dẫn khí vào bàn 3D')}
+          {!current && <Plus className="h-3.5 w-3.5" />}
+          {current ? (isEn?'Collector attached':'Đã gắn bộ thu khí') : mode==='collect' ? (isEn?'Attach collector':'Gắn bộ thu khí') :
+            isEn ? 'Connect 3D Delivery Tube' : uiText('Gắn ống dẫn khí vào bàn 3D')}
         </button>
 
         <p className="text-[10.5px] leading-snug text-slate-500">
-          {mode === 'vessel'
+          {mode === 'collect'
+            ? (isEn ? 'Attach before adding stocks. Leave the source open. The virtual receiver retains new gas until full. Use 0.5× to slow the simulation.' :
+              'Gắn trước khi thả hóa chất. Để bình nguồn mở, bộ thu ảo tự giữ khí mới sinh đến khi đầy. Chọn 0,5× để quan sát chậm.')
+            : mode === 'vessel'
             ? (isEn
                 ? 'Example: React CaCO₃ + HCl in Vessel 1 to pipe real CO₂ into Ca(OH)₂ in Vessel 2 (cloudy → clears in excess).'
                 : uiText('Gợi ý: Nối Bình 1 (CaCO₃ + HCl sinh CO₂) → Bình 2 (Ca(OH)₂) để quan sát sục khí đục nước vôi trong rồi tan khi dư!'))
@@ -259,6 +286,7 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
             return (
               <div
                 key={id}
+                data-testid="gas-tube-reading"
                 className="rounded-xl border border-slate-200/90 bg-white px-2.5 py-2 space-y-1.5 shadow-xs"
               >
                 <div className="flex items-center justify-between gap-2">
@@ -294,6 +322,16 @@ const GasTubeControlPanelInner = React.memo(function GasTubeControlPanelInner() 
                     </button>
                   </div>
                 </div>
+                {tube.collect && <button type="button" data-testid="gas-view-receiver"
+                  className="text-xs font-semibold text-cyan-800 bg-cyan-50 px-2 py-1.5 rounded-lg w-full"
+                  onClick={()=>{
+                    setOpen(false);
+                    useAppStore.setState({selectedVesselId:tube.targetVesselId,rightSidebarOpen:true,leftSidebarOpen:false});
+                    useAppStore.getState().focusVessel(tube.targetVesselId);
+                  }}>
+                  {(vessels[tube.targetVesselId]?.sealedHeadspace?.background_mol??1)<=1e-12 && (isEn?'Full · ':'Đã đầy · ')}
+                  {isEn?'View collected sample':'Xem bình thu'}
+                </button>}
                 {tube.sourceKind === 'cylinder' && (
                   <div className="flex items-center gap-2">
                     <input

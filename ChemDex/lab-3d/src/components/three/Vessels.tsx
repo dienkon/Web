@@ -1,5 +1,6 @@
 import { graduationWall, type GraduatedVessel } from '../../science/graduations';
 import { VesselProbe } from './GasProbeModel';
+import { CollectedGasTint } from './CollectedGasTint';
 import { EtchedGlass } from './EtchedGlass';
 import { bottleShell, bottleFill, bottleLabel, capMesh, closureDimensions, createPlug, crucibleCover, petriCover } from './labGlassGeometry';
 import { FRAME_ORDER } from '../../simulation/core/frameOrder';
@@ -2005,6 +2006,7 @@ export const VesselPhysicalEffects = React.memo(function VesselPhysicalEffects({
       {vessel.gasProbe && !gasOutlet && !externalCap && <VesselProbe v={vessel} />}
       <WallCondensateDroplets vessel={vessel} />
       {vessel.glassEtch && <EtchedGlass vessel={vessel}/>}
+      {vessel.gasCollector && vessel.isSealed && <CollectedGasTint vessel={vessel}/>}
       {(vessel.wallCondensation?.outer_g ?? 0) > 0 && <WallCondensateHaze vessel={vessel} side="outer" />}
       {(vessel.wallCondensation?.inner_g ?? 0) > 0 && (
         <WallCondensateHaze vessel={vessel} side="inner" />

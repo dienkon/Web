@@ -20,8 +20,9 @@ export function readWorkbenchInventory(state: InventoryInput) {
     held_g: positiveMass(vessel.mass_g),
     condensed_g: positiveMass(vessel.wallCondensation?.inner_g) + positiveMass(vessel.wallCondensation?.outer_g),
     // The water history already accounts for vapor recovered from the gross gas record.
-    escaped_g: positiveMass(waterVaporReleasedHistoryG(vessel)) + Object.entries(vessel.escapedGas_g ?? {})
-      .filter(([formula]) => !sameMolecularFormula(formula, 'H2O')).reduce((sum, [, mass]) => sum + positiveMass(mass), 0),
+    escaped_g: positiveMass(waterVaporReleasedHistoryG(vessel)) + Math.max(0, Object.entries(vessel.escapedGas_g ?? {})
+      .filter(([formula]) => !sameMolecularFormula(formula, 'H2O')).reduce((sum, [, mass]) => sum + positiveMass(mass), 0)
+      - positiveMass(vessel.recoveredGas_g)),
   }));
   const burette = state.burette;
   const buretteSample = burette.currentVolume_ml > 0

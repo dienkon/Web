@@ -6,6 +6,8 @@ export interface GasFlux {
   dt_s: number;
   generated_mol_s: Record<string, number>;
   escaped_mol_s: Record<string, number>;
+  /** Share of this gross outflow delivered to a virtual collector this tick. */
+  collectedFraction?: number;
   /** Pre-step solid sources for the receipt whose extent may exhaust them.
    * Observation only: never merge these rows back into the material ledger. */
   sourceSolids?: { contents: VesselState['contents']; stockMotion?: VesselState['stockMotion'] };

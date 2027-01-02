@@ -3,6 +3,7 @@ import { Wind } from 'lucide-react';
 import { identifySpecies, sameMolecularFormula } from '../science/speciesIdentity';
 import type { VesselState } from '../types/chemistry';
 import { ChemicalFormula } from './ChemicalEquationView';
+import { freeGasMoles, isFreeHeadspaceGas } from '../engine/headspacePressure';
 
 const positive = (x?: number) => (x && Number.isFinite(x) && x > 0 ? x : 0);
 
@@ -36,6 +37,40 @@ export function gasReadings(
       ? positive((v.thermalVaporEnthalpy_J ?? 0) - v.thermalVaporSensibleEnthalpy_J!) / 1000
       : 0;
   return { gases, water, latent };
+}
+
+export function CollectedSample({ vessel, en }: { vessel: VesselState; en: boolean }) {
+  const space = vessel.sealedHeadspace;
+  if (!vessel.gasCollector || !space || !vessel.isSealed) return null;
+  const mol = freeGasMoles(vessel);
+  const fraction = mol / (mol + space.background_mol || 1);
+  return (
+    <section
+      data-testid="collected-sample"
+      className="rounded-xl border border-cyan-200 bg-cyan-50 p-3 space-y-2 text-xs text-cyan-950 tabular-nums"
+    >
+      <div className="flex justify-between gap-1 font-semibold">
+        <span>{en ? 'Collected gas' : 'Khí đã thu'}</span>
+        <span>{(fraction * space.referenceHeadspace_ml).toFixed(2)} mL</span>
+      </div>
+      <div className="h-1.5 rounded-full bg-cyan-100 overflow-hidden">
+        <div className="bg-cyan-600 h-full" style={{ width: fraction * 100 + '%' }} />
+      </div>
+      {vessel.contents.filter(isFreeHeadspaceGas).map((c, i) => (
+        <div key={i} className="flex items-center justify-between">
+          <ChemicalFormula formula={c.formula} />
+          <span>
+            {(c.moles * 1000).toFixed(3)} mmol · {(c.mass_g * 1000).toFixed(2)} mg
+          </span>
+        </div>
+      ))}
+      <p className="text-[11px] leading-normal">
+        {en
+          ? 'Ideal displacement in a virtual chamber. Opening releases the sample.'
+          : 'Buồng ảo mô phỏng đẩy khí nền lý tưởng. Mở nút sẽ giải phóng mẫu.'}
+      </p>
+    </section>
+  );
 }
 
 export function GasObservation({ vessel, en }: { vessel: VesselState; en: boolean }) {
