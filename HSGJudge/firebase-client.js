@@ -105,7 +105,7 @@ function buildCommunityStatsFromSubs(subsList = []) {
   const userMeta = new Map(); // uid -> { prevAcProbs, realFirstSessionTs, realAcProbs, realUsedProbs, realUsedExams, strictAcProbs, timedAcProbs, solveSecSum, solveSecCnt }
   const orderedSubs = [...subsList].sort((a, b) => Number(a?.ts || 0) - Number(b?.ts || 0));
   const REAL_EXAM_SESSION_WINDOW_MS = 3.5 * 60 * 60 * 1000; // 3.5 hours for a single first Real Exam session
-  const MIN_REAL_EXAM_SOLVE_SEC = 10; // Block impossible instant (<10s) submissions
+  const MIN_REAL_EXAM_SOLVE_SEC = 5; // Block impossible instant (<5s) bot submissions while staying fair for fast 1-liners
 
   for (const s of orderedSubs) {
     if (!s || !s.probCode) continue;
@@ -698,6 +698,8 @@ export async function registerWithUsername(usernameRaw, password, displayNameRaw
     totalPoints: 0,
     examPoints: 0,
     roadmapPoints: 0,
+    contestBonusPoints: 0,
+    realExamAcCount: 0,
     solvedCount: 0,
     examSolved: 0,
     roadmapSolved: 0,
@@ -713,6 +715,8 @@ export async function registerWithUsername(usernameRaw, password, displayNameRaw
     totalPoints: 0,
     examPoints: 0,
     roadmapPoints: 0,
+    contestBonusPoints: 0,
+    realExamAcCount: 0,
     solvedCount: 0,
     examSolved: 0,
     roadmapSolved: 0,
@@ -931,10 +935,13 @@ function summarizeProfileMetrics(prof) {
       }
     }
   }
-  roadmapPoints = Math.min(90000, Number(roadmapPoints.toFixed(2)));
+  roadmapPoints = Math.min(250000, Number(roadmapPoints.toFixed(2)));
+  const contestBonusPoints = Math.min(250000, Math.max(0, Number(Number(prof.contestBonusPoints || 0).toFixed(2))));
+  const realExamAcCount = Math.min(3015, Math.max(0, Math.round(Number(prof.realExamAcCount || 0))));
 
-  const totalPoints = Math.min(91000, Number((examPoints + roadmapPoints).toFixed(2)));
-  const solvedCount = Math.min(1515, examSolved + roadmapSolved);
+  const baseTotalPoints = Math.min(251000, Number((examPoints + roadmapPoints).toFixed(2)));
+  const totalPoints = Math.min(501000, Number((baseTotalPoints + contestBonusPoints).toFixed(2)));
+  const solvedCount = Math.min(3015, examSolved + roadmapSolved);
   const { currentStreak, maxStreak } = computeActivityStreaks(prof.activity || {});
 
   return {
@@ -943,9 +950,12 @@ function summarizeProfileMetrics(prof) {
     roadmapDone,
     examPoints,
     roadmapPoints,
+    contestBonusPoints,
+    realExamAcCount,
+    baseTotalPoints,
     totalPoints,
     examSolved: Math.min(15, examSolved),
-    roadmapSolved: Math.min(1500, roadmapSolved),
+    roadmapSolved: Math.min(3000, roadmapSolved),
     solvedCount,
     currentStreak,
     maxStreak,
@@ -983,6 +993,8 @@ export async function updateMyPublicProfileMeta(userProfile, metaPatch = {}) {
     totalPoints: Number(existing.totalPoints ?? metrics.totalPoints),
     examPoints: Number(existing.examPoints ?? metrics.examPoints),
     roadmapPoints: Number(existing.roadmapPoints ?? metrics.roadmapPoints),
+    contestBonusPoints: Number(existing.contestBonusPoints ?? metrics.contestBonusPoints ?? 0),
+    realExamAcCount: Number(existing.realExamAcCount ?? metrics.realExamAcCount ?? 0),
     solvedCount: Number(existing.solvedCount ?? metrics.solvedCount),
     examSolved: Number(existing.examSolved ?? metrics.examSolved),
     roadmapSolved: Number(existing.roadmapSolved ?? metrics.roadmapSolved),
@@ -1006,6 +1018,8 @@ export async function updateMyPublicProfileMeta(userProfile, metaPatch = {}) {
     totalPoints: nextProfile.totalPoints,
     examPoints: nextProfile.examPoints,
     roadmapPoints: nextProfile.roadmapPoints,
+    contestBonusPoints: nextProfile.contestBonusPoints,
+    realExamAcCount: nextProfile.realExamAcCount,
     solvedCount: nextProfile.solvedCount,
     examSolved: nextProfile.examSolved,
     roadmapSolved: nextProfile.roadmapSolved,
@@ -1348,6 +1362,35 @@ export async function recordCloudSubmission(userProfile, record) {
     examScores[probCode] = Math.max(prev, roundedEarned);
   }
 
+  // Recompute authoritative contestBonusPoints & realExamAcCount from RTDB submissions (includes this new submission!)
+  const prevBonus = Number(existingPub.contestBonusPoints || 0);
+  const prevRealAc = Number(existingPub.realExamAcCount || 0);
+  let nextBonus = prevBonus;
+  let nextRealAc = prevRealAc;
+  try {
+    const freshComm = await fetchCommunitySubmissionsStats(true);
+    const uBonus = freshComm?.userBonusMap?.get(uid);
+    if (uBonus) {
+      const targetBonus = Number(uBonus.contestBonusPoints || 0);
+      const targetRealAc = Number(uBonus.realExamAcCount || 0);
+      if (isAdmUser) {
+        nextBonus = targetBonus;
+        nextRealAc = targetRealAc;
+      } else {
+        // Respect RTDB per-submission monotonic bonus bound for non-admin writes
+        const parsedSm = parseScoreModeMetaLocal(scoreMode);
+        const maxBonusStep = parsedSm.multiplier >= 10
+          ? roundedEarned * 9
+          : (parsedSm.multiplier >= 4 ? roundedEarned * 3 : (parsedSm.multiplier >= 3 ? roundedEarned * 2 : 0));
+        nextBonus = Number(Math.min(targetBonus, prevBonus + maxBonusStep).toFixed(2));
+        nextBonus = Math.max(prevBonus, nextBonus);
+        const maxRealAcStep = (parsedSm.multiplier >= 10 && verdict === 'AC') ? 1 : 0;
+        nextRealAc = Math.max(prevRealAc, Math.min(targetRealAc, prevRealAc + maxRealAcStep));
+      }
+    }
+  } catch (_) {}
+  const bonusGain = Math.max(0, Number((nextBonus - prevBonus).toFixed(2)));
+
   // Update daily activity heatmap bucket
   const dayKey = toLocalDateKey(new Date(ts));
   const activity = { ...(existingPub.activity || {}) };
@@ -1355,13 +1398,15 @@ export async function recordCloudSubmission(userProfile, record) {
   activity[dayKey] = {
     subs: Math.min(5000, Number(curDay.subs || 0) + 1),
     ac: Math.min(5000, Number(curDay.ac || 0) + (verdict === 'AC' ? 1 : 0)),
-    pts: Math.min(50000, Number((Number(curDay.pts || 0) + Math.max(0, pointGain)).toFixed(2))),
+    pts: Math.min(50000, Number((Number(curDay.pts || 0) + Math.max(0, pointGain) + bonusGain).toFixed(2))),
   };
 
   const metrics = summarizeProfileMetrics({
     examScores,
     roadmapScores,
     roadmapDone,
+    contestBonusPoints: nextBonus,
+    realExamAcCount: nextRealAc,
     activity,
     _examAc: {},
   });
@@ -1372,7 +1417,7 @@ export async function recordCloudSubmission(userProfile, record) {
   const nowTs = getServerNowMs();
   const prevTotalPts = Number(existingPub.totalPoints || 0);
   const prevSolved = Number(existingPub.solvedCount || 0);
-  const gainedScoreOrSolve = (metrics.totalPoints > prevTotalPts + 0.01) || (metrics.solvedCount > prevSolved) || pointGain > 0 || newlySolved;
+  const gainedScoreOrSolve = (metrics.totalPoints > prevTotalPts + 0.01) || (metrics.solvedCount > prevSolved) || pointGain > 0 || bonusGain > 0 || newlySolved;
   const nextLastAcAt = gainedScoreOrSolve ? ts : Number(existingPub.lastAcAt || 0);
 
   const nextPubProfile = {
@@ -1386,6 +1431,8 @@ export async function recordCloudSubmission(userProfile, record) {
     totalPoints: metrics.totalPoints,
     examPoints: metrics.examPoints,
     roadmapPoints: metrics.roadmapPoints,
+    contestBonusPoints: metrics.contestBonusPoints,
+    realExamAcCount: metrics.realExamAcCount,
     solvedCount: metrics.solvedCount,
     examSolved: metrics.examSolved,
     roadmapSolved: metrics.roadmapSolved,
@@ -1409,6 +1456,8 @@ export async function recordCloudSubmission(userProfile, record) {
     totalPoints: nextPubProfile.totalPoints,
     examPoints: nextPubProfile.examPoints,
     roadmapPoints: nextPubProfile.roadmapPoints,
+    contestBonusPoints: nextPubProfile.contestBonusPoints,
+    realExamAcCount: nextPubProfile.realExamAcCount,
     solvedCount: nextPubProfile.solvedCount,
     examSolved: nextPubProfile.examSolved,
     roadmapSolved: nextPubProfile.roadmapSolved,
@@ -2015,10 +2064,12 @@ export async function adminUpdateStudentExamScores(uid, examScoresInput = {}) {
     examScores: cleanScores,
     roadmapScores: existingPub.roadmapScores || {},
     roadmapDone: existingPub.roadmapDone || {},
+    contestBonusPoints: Number(existingPub.contestBonusPoints || 0),
+    realExamAcCount: Number(existingPub.realExamAcCount || 0),
     activity: existingPub.activity || {},
     _examAc: cleanAc,
   });
-  const nowTs = Date.now();
+  const nowTs = getServerNowMs();
 
   const nextPub = {
     username,
@@ -2031,6 +2082,8 @@ export async function adminUpdateStudentExamScores(uid, examScoresInput = {}) {
     totalPoints: metrics.totalPoints,
     examPoints: metrics.examPoints,
     roadmapPoints: metrics.roadmapPoints,
+    contestBonusPoints: metrics.contestBonusPoints,
+    realExamAcCount: metrics.realExamAcCount,
     solvedCount: metrics.solvedCount,
     examSolved: metrics.examSolved,
     roadmapSolved: metrics.roadmapSolved,
@@ -2054,6 +2107,8 @@ export async function adminUpdateStudentExamScores(uid, examScoresInput = {}) {
     totalPoints: nextPub.totalPoints,
     examPoints: nextPub.examPoints,
     roadmapPoints: nextPub.roadmapPoints,
+    contestBonusPoints: nextPub.contestBonusPoints,
+    realExamAcCount: nextPub.realExamAcCount,
     solvedCount: nextPub.solvedCount,
     examSolved: nextPub.examSolved,
     roadmapSolved: nextPub.roadmapSolved,
@@ -2113,6 +2168,7 @@ export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete =
   const roadmapScores = {};
   const roadmapDone = {};
   const examScores = {};
+  const activity = {};
   let lastSubId = null;
   let lastSubAt = 0;
   let lastAcAt = 0;
@@ -2128,26 +2184,47 @@ export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete =
     } else if (Number(s.earnedPoints || 0) > 0 && t >= lastAcAt) {
       lastAcAt = t;
     }
+    let gain = 0;
     if (isRoadmapCode(pc)) {
       const cap = Number(probMaxMap[pc] || s.maxPoints || 100);
       const ep = Math.min(cap, Math.max(0, Number(s.earnedPoints || 0)));
-      roadmapScores[pc] = Number(Math.max(Number(roadmapScores[pc] || 0), ep).toFixed(2));
+      const prev = Number(roadmapScores[pc] || 0);
+      if (ep > prev) gain = Number((ep - prev).toFixed(2));
+      roadmapScores[pc] = Number(Math.max(prev, ep).toFixed(2));
       if (s.verdict === 'AC' || ep >= cap - 1e-6) {
         roadmapDone[pc] = true;
+        if (cap > roadmapScores[pc]) gain = Number((cap - prev).toFixed(2));
         roadmapScores[pc] = Number(cap.toFixed(2));
       }
     } else if (OFFICIAL_EXAM_CODES.has(pc)) {
       const cap = OFFICIAL_EXAM_MAX_POINTS[pc] || 7;
       const ep = Math.min(cap, Math.max(0, Number(s.earnedPoints || 0)));
-      examScores[pc] = Number(Math.max(Number(examScores[pc] || 0), ep).toFixed(2));
+      const prev = Number(examScores[pc] || 0);
+      if (ep > prev) gain = Number((ep - prev).toFixed(2));
+      examScores[pc] = Number(Math.max(prev, ep).toFixed(2));
+    }
+    if (t > 0) {
+      const dKey = toLocalDateKey(new Date(t));
+      const cur = activity[dKey] || { subs: 0, ac: 0, pts: 0 };
+      activity[dKey] = {
+        subs: Math.min(5000, cur.subs + 1),
+        ac: Math.min(5000, cur.ac + (s.verdict === 'AC' ? 1 : 0)),
+        pts: Math.min(50000, Number((cur.pts + Math.max(0, gain)).toFixed(2))),
+      };
     }
   }
+
+  const freshComm = buildCommunityStatsFromSubs(allSubs.filter(s => !delSet.has(s.id)));
+  const uBonus = freshComm.userBonusMap.get(uid) || { contestBonusPoints: 0, realExamAcCount: 0 };
+  const mergedActivity = Object.keys(activity).length ? activity : (existingPub.activity || {});
 
   const metrics = summarizeProfileMetrics({
     examScores,
     roadmapScores,
     roadmapDone,
-    activity: existingPub.activity || {},
+    contestBonusPoints: Number(uBonus.contestBonusPoints || 0),
+    realExamAcCount: Number(uBonus.realExamAcCount || 0),
+    activity: mergedActivity,
     _examAc: {},
   });
 
@@ -2167,6 +2244,8 @@ export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete =
     totalPoints: metrics.totalPoints,
     examPoints: metrics.examPoints,
     roadmapPoints: metrics.roadmapPoints,
+    contestBonusPoints: metrics.contestBonusPoints,
+    realExamAcCount: metrics.realExamAcCount,
     solvedCount: metrics.solvedCount,
     examSolved: metrics.examSolved,
     roadmapSolved: metrics.roadmapSolved,
@@ -2182,7 +2261,7 @@ export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete =
   if (Object.keys(metrics.examScores).length) nextPub.examScores = metrics.examScores;
   if (Object.keys(metrics.roadmapScores).length) nextPub.roadmapScores = metrics.roadmapScores;
   if (Object.keys(metrics.roadmapDone).length) nextPub.roadmapDone = metrics.roadmapDone;
-  if (existingPub.activity && Object.keys(existingPub.activity).length) nextPub.activity = existingPub.activity;
+  if (Object.keys(mergedActivity).length) nextPub.activity = mergedActivity;
 
   const lbPayload = {
     username,
@@ -2190,6 +2269,8 @@ export async function adminRevokeSubmissionsAndRecalculate(uid, subIdsToDelete =
     totalPoints: nextPub.totalPoints,
     examPoints: nextPub.examPoints,
     roadmapPoints: nextPub.roadmapPoints,
+    contestBonusPoints: nextPub.contestBonusPoints,
+    realExamAcCount: nextPub.realExamAcCount,
     solvedCount: nextPub.solvedCount,
     examSolved: nextPub.examSolved,
     roadmapSolved: nextPub.roadmapSolved,
@@ -2245,6 +2326,8 @@ export async function adminUpdateStudentRoadmapProblem(uid, probCode, { score = 
     examScores: existingPub.examScores || {},
     roadmapScores,
     roadmapDone,
+    contestBonusPoints: Number(existingPub.contestBonusPoints || 0),
+    realExamAcCount: Number(existingPub.realExamAcCount || 0),
     activity: existingPub.activity || {},
     _examAc: {},
   });
@@ -2261,6 +2344,8 @@ export async function adminUpdateStudentRoadmapProblem(uid, probCode, { score = 
     totalPoints: metrics.totalPoints,
     examPoints: metrics.examPoints,
     roadmapPoints: metrics.roadmapPoints,
+    contestBonusPoints: metrics.contestBonusPoints,
+    realExamAcCount: metrics.realExamAcCount,
     solvedCount: metrics.solvedCount,
     examSolved: metrics.examSolved,
     roadmapSolved: metrics.roadmapSolved,
@@ -2284,6 +2369,8 @@ export async function adminUpdateStudentRoadmapProblem(uid, probCode, { score = 
     totalPoints: nextPub.totalPoints,
     examPoints: nextPub.examPoints,
     roadmapPoints: nextPub.roadmapPoints,
+    contestBonusPoints: nextPub.contestBonusPoints,
+    realExamAcCount: nextPub.realExamAcCount,
     solvedCount: nextPub.solvedCount,
     examSolved: nextPub.examSolved,
     roadmapSolved: nextPub.roadmapSolved,
@@ -2415,6 +2502,39 @@ export async function adminDeleteStudentData(uid, { deleteSubmissions = true } =
   return { deletedSubs };
 }
 
+// Admin One-Click Full Class Score Recalculation (from authoritative RTDB public/submissions!)
+export async function adminRecalculateAllStudentsScores(probMaxMap = {}) {
+  const [profilesMap, roster, allSubs] = await Promise.all([
+    adminFetchAllPublicProfiles(true),
+    adminFetchRtdbRoster(true),
+    adminFetchAllSubmissionsSnapshot(),
+  ]);
+  const allUids = Array.from(new Set([
+    ...profilesMap.keys(),
+    ...roster.map(r => r.uid),
+    ...allSubs.map(s => s.uid).filter(Boolean),
+  ]));
+  const results = [];
+  for (const uid of allUids) {
+    const updated = await adminRevokeSubmissionsAndRecalculate(uid, [], probMaxMap);
+    results.push({
+      uid,
+      username: updated.username,
+      totalPoints: updated.totalPoints,
+      contestBonusPoints: updated.contestBonusPoints || 0,
+      solvedCount: updated.solvedCount,
+    });
+  }
+  invalidateCommunityStatsCache();
+  await fetchCommunitySubmissionsStats(true).catch(() => null);
+  return {
+    updatedUsers: results.length,
+    totalUsers: allUids.length,
+    totalSubs: allSubs.length,
+    results,
+  };
+}
+
 // --------------------- RTDB Real Exam Live Proctoring (0 Firestore Reads!) ---------------------
 const VALID_EXAM_STATUSES = new Set(['active', 'warning', 'locked', 'disconnected', 'finished']);
 
@@ -2422,7 +2542,7 @@ function cleanExamCodesMap(codesObj) {
   const out = {};
   if (!codesObj || typeof codesObj !== 'object') return out;
   for (const [k, v] of Object.entries(codesObj)) {
-    if (OFFICIAL_EXAM_CODES.has(k)) {
+    if (isAnyValidProblemCode(k)) {
       out[k] = String(v || '').slice(0, 32768);
     }
   }
@@ -2433,8 +2553,9 @@ function cleanExamScoresMap(scoresObj) {
   const out = {};
   if (!scoresObj || typeof scoresObj !== 'object') return out;
   for (const [k, v] of Object.entries(scoresObj)) {
-    if (OFFICIAL_EXAM_CODES.has(k)) {
-      out[k] = Math.min(7, Math.max(0, Number(v) || 0));
+    if (isAnyValidProblemCode(k)) {
+      const cap = isRoadmapCode(k) ? 100 : 7;
+      out[k] = Math.min(cap, Math.max(0, Number(v) || 0));
     }
   }
   return out;
@@ -2454,9 +2575,10 @@ export async function fetchUserLiveExamRecord(uid) {
 export async function startLiveExamSession(userProfile, info) {
   if (!userProfile || !userProfile.uid) return;
   const uid = userProfile.uid;
-  const examId = /^De_(0[1-9]|[1-9][0-9])$/.test(String(info.examId || '')) ? String(info.examId) : 'De_01';
+  const rawEx = String(info.examId || '');
+  const examId = /^(De_(0[1-9]|[1-9][0-9])|VC_[A-Za-z0-9_-]{1,24})$/.test(rawEx) ? rawEx : 'De_01';
   const activeProb = isAnyValidProblemCode(info.activeProb) ? info.activeProb : 'CHIA3';
-  const now = Date.now();
+  const now = getServerNowMs();
   const payload = {
     uid,
     username: normalizeUsername(userProfile.username) || 'student',
@@ -2494,7 +2616,7 @@ export async function startLiveExamSession(userProfile, info) {
 
 export async function syncLiveExamState(uid, patch) {
   if (!uid) return;
-  const updates = { lastHeartbeat: Date.now() };
+  const updates = { lastHeartbeat: getServerNowMs() };
   if (patch.activeProb && isAnyValidProblemCode(patch.activeProb)) updates.activeProb = patch.activeProb;
   if (patch.status && VALID_EXAM_STATUSES.has(patch.status)) updates.status = patch.status;
   if (typeof patch.timeLeftSec === 'number') {
@@ -2503,11 +2625,12 @@ export async function syncLiveExamState(uid, patch) {
   if (typeof patch.fullscreen === 'boolean') updates.fullscreen = patch.fullscreen;
   if (typeof patch.tabVisible === 'boolean') updates.tabVisible = patch.tabVisible;
   if (typeof patch.activeCode === 'string') updates.activeCode = patch.activeCode.slice(0, 32768);
-  if (patch.probCode && OFFICIAL_EXAM_CODES.has(patch.probCode) && typeof patch.probCodeValue === 'string') {
+  if (patch.probCode && isAnyValidProblemCode(patch.probCode) && typeof patch.probCodeValue === 'string') {
     updates[`codes/${patch.probCode}`] = patch.probCodeValue.slice(0, 32768);
   }
-  if (patch.scoreProb && OFFICIAL_EXAM_CODES.has(patch.scoreProb) && typeof patch.scoreValue === 'number') {
-    updates[`scores/${patch.scoreProb}`] = Math.min(7, Math.max(0, Number(patch.scoreValue.toFixed(2))));
+  if (patch.scoreProb && isAnyValidProblemCode(patch.scoreProb) && typeof patch.scoreValue === 'number') {
+    const cap = isRoadmapCode(patch.scoreProb) ? 100 : 7;
+    updates[`scores/${patch.scoreProb}`] = Math.min(cap, Math.max(0, Number(patch.scoreValue.toFixed(2))));
   }
   await update(ref(rtdb, `exam_live/${uid}`), updates);
   quotaStats.rtdbOps++;
@@ -2515,10 +2638,11 @@ export async function syncLiveExamState(uid, patch) {
 
 export async function pushExamViolation(uid, { type, detail, ts, violationsCount, status, fullscreen, tabVisible }) {
   if (!uid) return;
-  const stamp = Number(ts) || Date.now();
+  const nowSrv = getServerNowMs();
+  const stamp = Number(ts) || nowSrv;
   const key = `v_${stamp}_${Math.random().toString(36).slice(2, 5)}`;
   const updates = {
-    lastHeartbeat: Date.now(),
+    lastHeartbeat: nowSrv,
     violationsCount: Math.min(999, Math.max(0, Math.round(Number(violationsCount) || 1))),
     status: VALID_EXAM_STATUSES.has(status) ? status : 'warning',
     [`violations/${key}`]: {
@@ -2541,7 +2665,7 @@ export async function finishLiveExamSession(uid, { timeLeftSec = 0, status = 'fi
     status: VALID_EXAM_STATUSES.has(status) ? status : 'finished',
     fullscreen: false,
     timeLeftSec: Math.min(14400, Math.max(0, Math.round(Number(timeLeftSec) || 0))),
-    lastHeartbeat: Date.now(),
+    lastHeartbeat: getServerNowMs(),
   });
   quotaStats.rtdbOps++;
 }
@@ -2983,8 +3107,8 @@ function sanitizePresencePayload(userProfile, patch = {}) {
     (probCode ? `Đang làm ${probCode}` : 'Đang trực tuyến')
   ).trim().slice(0, 80) || 'Đang trực tuyến';
   const avatarColor = String(patch.avatarColor || '#2563eb').trim().slice(0, 24);
-  const totalPoints = Math.min(250000, Math.max(0, Number(Number(patch.totalPoints || 0).toFixed(2))));
-  const solvedCount = Math.min(2015, Math.max(0, Math.round(Number(patch.solvedCount || 0))));
+  const totalPoints = Math.min(501000, Math.max(0, Number(Number(patch.totalPoints || 0).toFixed(2))));
+  const solvedCount = Math.min(3015, Math.max(0, Math.round(Number(patch.solvedCount || 0))));
 
   const out = {
     username,
@@ -3357,8 +3481,8 @@ function buildChatMessagePayload(senderInfo, payload, uploadedMedia, nowTs) {
   const username = safeChatUsername(senderInfo.username);
   const displayName = String(senderInfo.displayName || username).trim().slice(0, 50) || username;
   const avatarColor = String(senderInfo.avatarColor || '#2563eb').trim().slice(0, 24);
-  const totalPoints = Math.min(250000, Math.max(0, Number(Number(senderInfo.totalPoints || 0).toFixed(2))));
-  const solvedCount = Math.min(2015, Math.max(0, Math.round(Number(senderInfo.solvedCount || 0))));
+  const totalPoints = Math.min(501000, Math.max(0, Number(Number(senderInfo.totalPoints || 0).toFixed(2))));
+  const solvedCount = Math.min(3015, Math.max(0, Math.round(Number(senderInfo.solvedCount || 0))));
   const role = senderInfo.role === 'admin' || uid === ROOT_ADMIN_UID ? 'admin' : 'student';
 
   const text = String(payload?.text || '').replace(/\r\n/g, '\n').trim().slice(0, 1500);
@@ -3753,8 +3877,8 @@ export async function sendDmMessage(senderInfo, partnerInfo, payload) {
     partnerUsername: safeChatUsername(partnerInfo.username),
     partnerDisplayName: String(partnerInfo.displayName || partnerInfo.username || 'Thí sinh').trim().slice(0, 50) || 'Thí sinh',
     partnerAvatarColor: String(partnerInfo.avatarColor || '#2563eb').trim().slice(0, 24),
-    partnerTotalPoints: Math.min(250000, Math.max(0, Number(Number(partnerInfo.totalPoints || 0).toFixed(2)))),
-    partnerSolvedCount: Math.min(2015, Math.max(0, Math.round(Number(partnerInfo.solvedCount || 0)))),
+    partnerTotalPoints: Math.min(501000, Math.max(0, Number(Number(partnerInfo.totalPoints || 0).toFixed(2)))),
+    partnerSolvedCount: Math.min(3015, Math.max(0, Math.round(Number(partnerInfo.solvedCount || 0)))),
     lastText,
     lastKind,
     lastSenderUid: myUid,

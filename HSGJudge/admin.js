@@ -43,6 +43,7 @@ import {
   adminFetchLatestSubmissions,
   adminFetchAllSubmissionsSnapshot,
   adminRevokeSubmissionsAndRecalculate,
+  adminRecalculateAllStudentsScores,
   adminDeleteSubmission,
   adminDeleteSubmissionsAndRecalculateMulti,
   adminDeleteStudentData,
@@ -60,7 +61,7 @@ import {
   clearClientCaches,
   fetchCommunitySubmissionsStats,
   getCachedCommunityStats,
-} from './firebase-client.js?v=20270101h';
+} from './firebase-client.js?v=20270102a';
 import {
   analyzeSubmissionForAI,
   estimateMinPlausibleCodingSec,
@@ -331,8 +332,9 @@ function buildMergedStudents(ctx) {
     const roadmapPoints = Number(pub.roadmapPoints ?? lb.roadmapPoints ?? 0);
     const roadmapSolved = Number(pub.roadmapSolved ?? lb.roadmapSolved ?? 0);
     const commBonusInfo = getCachedCommunityStats()?.userBonusMap?.get(uid);
-    const contestBonusPoints = Number(commBonusInfo?.contestBonusPoints || 0);
-    const realExamAcCount = Number(commBonusInfo?.realExamAcCount || 0);
+    const storedBonus = Number(pub.contestBonusPoints ?? lb.contestBonusPoints ?? 0);
+    const contestBonusPoints = Number(commBonusInfo?.contestBonusPoints ?? storedBonus);
+    const realExamAcCount = Number(commBonusInfo?.realExamAcCount ?? pub.realExamAcCount ?? lb.realExamAcCount ?? 0);
     const baseTotalPoints = Number((examPoints + roadmapPoints).toFixed(2));
     const totalPoints = Number((baseTotalPoints + contestBonusPoints).toFixed(2));
     const solvedCount = examSolved + roadmapSolved;
@@ -855,6 +857,7 @@ function renderStudentsTab(host, students) {
           <option value="name_asc" ${adminState.stuSort === 'name_asc' ? 'selected' : ''}>Họ tên A → Z</option>
         </select>
         <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;">
+          <button type="button" id="btnAdmRecalcAllScores" class="btn btn-sm btn-primary" title="Tổng hợp lại toàn bộ điểm Đề thi, Lộ trình, Thưởng Thi Thật ×10 và số lượt nộp từ lịch sử bài nộp gốc lên Hồ sơ & BXH">🧮 Tổng hợp điểm toàn lớp</button>
           <button type="button" id="btnAdmExportFiltered" class="btn btn-sm btn-soft" title="Xuất danh sách đang lọc ra tệp Excel CSV">📥 Xuất CSV</button>
           <button type="button" id="btnAdmResetFilters" class="btn btn-sm" title="Xóa toàn bộ bộ lọc">↺</button>
         </div>
@@ -1075,6 +1078,27 @@ function renderStudentsTab(host, students) {
   $('btnAdmExportFiltered')?.addEventListener('click', () => {
     exportStudentsCsv(filtered, `HSGOJ_HocSinh_${new Date().toISOString().slice(0, 10)}.csv`);
     ctx.showToast(`📥 Đã xuất ${filtered.length} học sinh ra tệp CSV!`, 'ok', 2000);
+  });
+
+  $('btnAdmRecalcAllScores')?.addEventListener('click', async () => {
+    const btn = $('btnAdmRecalcAllScores');
+    if (!btn) return;
+    if (!confirm('Tổng hợp & đồng bộ lại toàn bộ điểm Đề thi, Lộ trình, điểm thưởng Thi Thật (×10/×4/×3) và số lượt nộp từ lịch sử bài nộp gốc cho tất cả học sinh?')) return;
+    btn.disabled = true;
+    btn.textContent = '⏳ Đang tổng hợp...';
+    try {
+      const probMaxMap = buildProbMaxPointsMap(ctx);
+      const res = await adminRecalculateAllStudentsScores(probMaxMap);
+      await fetchCommunitySubmissionsStats(true).catch(() => {});
+      adminState.profilesMap = null;
+      await ensureBaseDataLoaded(true);
+      ctx.showToast(`✅ Đã tổng hợp & đồng bộ chuẩn điểm cho ${res.updatedUsers}/${res.totalUsers} học sinh từ ${res.totalSubs} lượt nộp!`, 'ok', 4200);
+      renderAdminShell();
+    } catch (err) {
+      ctx.showToast('⚠ Lỗi tổng hợp điểm: ' + (err?.message || err), 'warn', 4000);
+      btn.disabled = false;
+      btn.textContent = '🧮 Tổng hợp điểm toàn lớp';
+    }
   });
 
   // Selection checkboxes
@@ -3475,7 +3499,7 @@ function renderQuotaAndCacheTab(host, students) {
 // ============================================================================
 function buildProbMaxPointsMap(ctx) {
   const map = { ...OFFICIAL_EXAM_MAX_POINTS };
-  const chapters = ctx?.state?.roadmapIndex?.chapters || [];
+  const chapters = ctx?.state?.roadmapData?.chapters || ctx?.state?.roadmapIndex?.chapters || [];
   for (const ch of chapters) {
     for (const les of ch.lessons || []) {
       for (const p of les.problems || []) {
@@ -4631,7 +4655,7 @@ int hong[maxn];
 
 int main() {
     ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    cin.tie(NULL);
     // freopen("CAUTHANG.INP", "r", stdin);
     int n, k;
     cin >> n >> k;

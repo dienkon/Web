@@ -11,8 +11,37 @@
 // ============================================================================
 
 const STORAGE_IDE_ENV_KEY = 'hsgoj_ide_env_v1';
+const STORAGE_CPP_STD_KEY = 'hsgoj_cpp_std_v1';
 const STORAGE_CUSTOM_TPL_KEY = 'hsgoj_custom_template_v1';
+const STORAGE_NULL_MIGRATED_KEY = 'hsgoj_tpl_null_migrated_v1';
 const STORAGE_SNAPSHOTS_KEY = 'hsgoj_code_snapshots_v1';
+
+export const CPP_STANDARDS = {
+  'c++17': { id: 'c++17', label: 'C++17', flag: '-std=c++17', desc: 'GCC C++17 (-O2 · hiện đại, mặc định)' },
+  'c++98': { id: 'c++98', label: 'C++98', flag: '-std=c++98', desc: 'GCC C++98 (-O2 · chuẩn máy chấm HSG/Dev-C++ truyền thống)' },
+  'c++14': { id: 'c++14', label: 'C++14', flag: '-std=c++14', desc: 'GCC C++14 (-O2)' },
+  'c++11': { id: 'c++11', label: 'C++11', flag: '-std=c++11', desc: 'GCC C++11 (-O2)' },
+};
+
+export function getSavedCppStd() {
+  try {
+    const v = String(localStorage.getItem(STORAGE_CPP_STD_KEY) || '').toLowerCase();
+    if (v && CPP_STANDARDS[v]) return v;
+  } catch (_) {}
+  return 'c++17';
+}
+
+export function saveCppStd(stdId) {
+  const key = String(stdId || '').toLowerCase();
+  const valid = CPP_STANDARDS[key] ? key : 'c++17';
+  try { localStorage.setItem(STORAGE_CPP_STD_KEY, valid); } catch (_) {}
+  return valid;
+}
+
+export function getCppStdMeta(stdId) {
+  const key = String(stdId || '').toLowerCase();
+  return CPP_STANDARDS[key] || CPP_STANDARDS['c++17'];
+}
 
 export const IDE_ENVIRONMENTS = {
   web: {
@@ -168,8 +197,9 @@ export function resolveCodeMirrorMode(envId) {
   return 'text/x-c++src';
 }
 
-export function applyIdeEnvironmentToEditor(cm, envId, { isSiteDark = false, editorCard = null, statusBarEl = null, tabBarEl = null, probCode = 'main' } = {}) {
+export function applyIdeEnvironmentToEditor(cm, envId, { isSiteDark = false, editorCard = null, statusBarEl = null, tabBarEl = null, probCode = 'main', cppStd = 'c++17' } = {}) {
   const env = IDE_ENVIRONMENTS[envId] ? envId : 'web';
+  const stdMeta = getCppStdMeta(cppStd);
   ensureCustomCppModesRegistered();
   if (cm) {
     cm.setOption('mode', resolveCodeMirrorMode(env));
@@ -191,7 +221,7 @@ export function applyIdeEnvironmentToEditor(cm, envId, { isSiteDark = false, edi
       tabBarEl.className = 'ide-chrome-tabbar ide-chrome-vscode';
       tabBarEl.innerHTML = `
         <div class="vsc-tab-active">
-          <span class="vsc-cpp-badge">C++</span>
+          <span class="vsc-cpp-badge">${stdMeta.label}</span>
           <span class="mono">${probCode}.cpp</span>
           <span class="vsc-tab-dot" title="Tự động lưu cục bộ">●</span>
         </div>
@@ -204,7 +234,7 @@ export function applyIdeEnvironmentToEditor(cm, envId, { isSiteDark = false, edi
           <span class="devcpp-file-ico">C++</span>
           <span>${probCode}.cpp</span>
         </div>
-        <div class="devcpp-toolbar-meta">TDM-GCC 4.9.2 / GCC 14.2 64-bit Release · Classic Plus</div>`;
+        <div class="devcpp-toolbar-meta">TDM-GCC / GCC 14.2 64-bit (${stdMeta.flag}) · Classic Plus</div>`;
     } else {
       tabBarEl.style.display = 'none';
       tabBarEl.innerHTML = '';
@@ -212,13 +242,14 @@ export function applyIdeEnvironmentToEditor(cm, envId, { isSiteDark = false, edi
   }
 
   if (statusBarEl && cm) {
-    updateIdeStatusBar(cm, env, statusBarEl);
+    updateIdeStatusBar(cm, env, statusBarEl, '', cppStd);
   }
 }
 
-export function updateIdeStatusBar(cm, envId, statusBarEl, scannerBadgeHtml = '') {
+export function updateIdeStatusBar(cm, envId, statusBarEl, scannerBadgeHtml = '', cppStd = 'c++17') {
   if (!statusBarEl || !cm) return;
   const env = IDE_ENVIRONMENTS[envId] ? envId : 'web';
+  const stdLabel = getCppStdMeta(cppStd).label;
   const cur = cm.getCursor();
   const sel = cm.getSelection() || '';
   const lines = cm.lineCount();
@@ -235,7 +266,7 @@ export function updateIdeStatusBar(cm, envId, statusBarEl, scannerBadgeHtml = ''
         <span class="sb-cell">Sel: <strong>${sel.length}</strong></span>
         <span class="sb-cell">Lines: <strong>${lines}</strong></span>
         <span class="sb-cell">Length: <strong>${len}</strong></span>
-        <span class="sb-cell">Insert</span>
+        <span class="sb-cell">${stdLabel}</span>
       </div>
       <div class="sb-right-group">
         ${scannerBadgeHtml}
@@ -252,7 +283,7 @@ export function updateIdeStatusBar(cm, envId, statusBarEl, scannerBadgeHtml = ''
         <span>Ln ${lineNum}, Col ${colNum}${sel.length ? ` (${sel.length} selected)` : ''}</span>
         <span>Spaces: 4</span>
         <span>UTF-8</span>
-        <span>C++17</span>
+        <span>${stdLabel}</span>
       </div>`;
   } else {
     statusBarEl.innerHTML = `
@@ -262,7 +293,7 @@ export function updateIdeStatusBar(cm, envId, statusBarEl, scannerBadgeHtml = ''
       </div>
       <div class="sb-right-group">
         <span>Gợi ý: Cơ bản (Ctrl+Space)</span>
-        <span>C++17</span>
+        <span>${stdLabel}</span>
       </div>`;
   }
 }
@@ -301,7 +332,7 @@ const CPP_MEMBER_COMPLETIONS = [
   { label: 'lower_bound', insert: 'lower_bound($0)', kind: 'method', detail: 'set/map >= x · O(log N)' },
   { label: 'upper_bound', insert: 'upper_bound($0)', kind: 'method', detail: 'set/map > x · O(log N)' },
   { label: 'substr', insert: 'substr($0)', kind: 'method', detail: 'substr(pos, len)' },
-  { label: 'tie', insert: 'tie(nullptr)', kind: 'method', detail: 'cin.tie(nullptr)' },
+  { label: 'tie', insert: 'tie(NULL)', kind: 'method', detail: 'cin.tie(NULL)' },
   { label: 'ignore', insert: 'ignore()', kind: 'method', detail: 'cin.ignore() trước getline' },
 ];
 
@@ -320,6 +351,7 @@ const CPP_CORE_ITEMS = [
   { label: 'return', insert: 'return ', kind: 'keyword', detail: 'trả về kết quả' },
   { label: 'continue', insert: 'continue;', kind: 'keyword', detail: 'sang vòng lặp tiếp theo' },
   { label: 'break', insert: 'break;', kind: 'keyword', detail: 'thoát vòng lặp' },
+  { label: 'NULL', insert: 'NULL', kind: 'keyword', detail: 'con trỏ rỗng chuẩn C++98 / C++17' },
   { label: 'nullptr', insert: 'nullptr', kind: 'keyword', detail: 'con trỏ rỗng C++11+' },
   { label: 'using namespace std;', insert: 'using namespace std;', kind: 'keyword', detail: 'không gian tên chuẩn' },
   // STL Containers
@@ -372,7 +404,7 @@ const CPP_CORE_ITEMS = [
   { label: '__lg', insert: '__lg($0)', kind: 'fn', detail: 'floor(log2(x)) trong O(1)' },
   { label: 'INT_MAX', insert: 'INT_MAX', kind: 'var', detail: '2,147,483,647' },
   { label: 'LLONG_MAX', insert: 'LLONG_MAX', kind: 'var', detail: '9.22 × 10¹⁸' },
-  { label: 'ios::sync_with_stdio', insert: 'ios::sync_with_stdio(false);\n    cin.tie(nullptr);', kind: 'fn', detail: 'bật nhập xuất nhanh C++' },
+  { label: 'ios::sync_with_stdio', insert: 'ios::sync_with_stdio(false);\n    cin.tie(NULL);', kind: 'fn', detail: 'bật nhập xuất nhanh C++' },
 ];
 
 const VSCODE_SNIPPETS = [
@@ -380,7 +412,7 @@ const VSCODE_SNIPPETS = [
   { label: 'for1', insert: 'for (int i = 1; i <= $0; i++) {\n    \n}', kind: 'snippet', detail: 'for (int i = 1; i <= n; i++)' },
   { label: 'forj', insert: 'for (int j = 1; j <= $0; j++) {\n    \n}', kind: 'snippet', detail: 'for (int j = 1; j <= m; j++)' },
   { label: 'ford', insert: 'for (int i = $0; i >= 1; i--) {\n    \n}', kind: 'snippet', detail: 'vòng lặp ngược i = n .. 1' },
-  { label: 'fastio', insert: 'ios::sync_with_stdio(false);\n    cin.tie(nullptr);', kind: 'snippet', detail: 'Fast I/O C++17' },
+  { label: 'fastio', insert: 'ios::sync_with_stdio(false);\n    cin.tie(NULL);', kind: 'snippet', detail: 'Fast I/O C++98/C++17' },
   { label: 'vi', insert: 'vector<int> $0', kind: 'snippet', detail: 'vector<int>' },
   { label: 'vll', insert: 'vector<long long> $0', kind: 'snippet', detail: 'vector<long long>' },
   { label: 'pii', insert: 'pair<int, int> $0', kind: 'snippet', detail: 'pair<int, int>' },
@@ -676,7 +708,7 @@ using namespace std;
 
 int main() {
     ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    cin.tie(NULL);
 
     // Local Judge ho tro ca freopen lan cin/cout; Cloud Judge tu dong doc stdin
     // freopen("${code}.INP", "r", stdin);
@@ -700,7 +732,7 @@ using namespace std;
 
 int main() {
     ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    cin.tie(NULL);
 
     freopen("{{CODE}}.INP", "r", stdin);
     freopen("{{CODE}}.OUT", "w", stdout);
@@ -714,8 +746,8 @@ int main() {
     code: `#include <bits/stdc++.h>
 using namespace std;
 
-using ll = long long;
-using pii = pair<int, int>;
+typedef long long ll;
+typedef pair<int, int> pii;
 #define pb push_back
 #define fi first
 #define se second
@@ -723,12 +755,12 @@ using pii = pair<int, int>;
 #define FOR(i, a, b) for (int i = (a); i <= (b); ++i)
 #define FORD(i, a, b) for (int i = (a); i >= (b); --i)
 
-const ll INF = 1e18;
-const int MOD = 1e9 + 7;
+const ll INF = 1000000000000000000LL;
+const int MOD = 1000000007;
 
 int main() {
     ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    cin.tie(NULL);
 
     // freopen("{{CODE}}.INP", "r", stdin);
     // freopen("{{CODE}}.OUT", "w", stdout);
@@ -748,7 +780,7 @@ void solve() {
 
 int main() {
     ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    cin.tie(NULL);
 
     int T = 1;
     cin >> T;
@@ -760,8 +792,16 @@ int main() {
 
 export function getSavedCustomTemplate() {
   try {
-    const raw = localStorage.getItem(STORAGE_CUSTOM_TPL_KEY);
-    return raw !== null && raw.trim().length > 0 ? raw : null;
+    let raw = localStorage.getItem(STORAGE_CUSTOM_TPL_KEY);
+    if (raw !== null && raw.trim().length > 0) {
+      if (!localStorage.getItem(STORAGE_NULL_MIGRATED_KEY) && /\bcin\.tie\s*\(\s*nullptr\s*\)/.test(raw)) {
+        raw = raw.replace(/\bcin\.tie\s*\(\s*nullptr\s*\)/g, 'cin.tie(NULL)');
+        localStorage.setItem(STORAGE_CUSTOM_TPL_KEY, raw);
+        localStorage.setItem(STORAGE_NULL_MIGRATED_KEY, '1');
+      }
+      return raw;
+    }
+    return null;
   } catch (_) {
     return null;
   }
@@ -1243,7 +1283,7 @@ function stripStringsAndCommentsKeepLines(src) {
   return out;
 }
 
-export function scanCppStaticPitfalls(rawCode, prob = null) {
+export function scanCppStaticPitfalls(rawCode, prob = null, { cppStd = 'c++17' } = {}) {
   const code = String(rawCode || '');
   if (!code.trim()) return [];
   const clean = stripStringsAndCommentsKeepLines(code);
@@ -1575,7 +1615,18 @@ export function scanCppStaticPitfalls(rawCode, prob = null) {
       level: 'info',
       line: Math.max(1, cinLine),
       title: 'Chưa bật Fast I/O (ios::sync_with_stdio(false))',
-      detail: 'Thêm ios::sync_with_stdio(false); cin.tie(nullptr); ở đầu main() để tránh TLE trên test lớn.',
+      detail: 'Thêm ios::sync_with_stdio(false); cin.tie(NULL); ở đầu main() để tránh TLE trên test lớn.',
+    });
+  }
+
+  // 4B. C++98 compatibility check: nullptr does not exist in C++98
+  if (String(cppStd || '').toLowerCase() === 'c++98' && /\bnullptr\b/.test(clean)) {
+    const npLine = cleanLines.findIndex(l => /\bnullptr\b/.test(l)) + 1;
+    findings.push({
+      level: 'warn',
+      line: Math.max(1, npLine),
+      title: 'Đang chọn chuẩn C++98 nhưng dùng nullptr (lỗi biên dịch CE!)',
+      detail: 'Trong chuẩn C++98 không có từ khóa nullptr — hãy đổi sang NULL (vd: cin.tie(NULL);) hoặc chuyển bộ chạy sang C++17.',
     });
   }
 

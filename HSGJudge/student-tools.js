@@ -206,7 +206,7 @@ export function buildVerdictCoachHtml(rec, codeRaw, prob, nextProb, escapeHtml) 
     if (!tips.length) tips.push('Bấm trực tiếp vào liên kết dòng lỗi màu đỏ trong khung GCC ở trên để nhảy con trỏ thẳng tới vị trí cần sửa.');
   } else if (diagV === 'TLE') {
     if (/\bendl\b/.test(code)) tips.push('Phát hiện dùng <code>endl</code> (gây xả bộ đệm liên tục rất chậm) — đổi toàn bộ sang <code>\'\\n\'</code> để tăng tốc gấp 5–10 lần!');
-    if (!/sync_with_stdio\s*\(\s*false\s*\)/.test(code)) tips.push('Chưa bật nhập xuất nhanh: thêm <code>ios::sync_with_stdio(false); cin.tie(nullptr);</code> ở đầu <code>main()</code>.');
+    if (!/sync_with_stdio\s*\(\s*false\s*\)/.test(code)) tips.push('Chưa bật nhập xuất nhanh: thêm <code>ios::sync_with_stdio(false); cin.tie(NULL);</code> ở đầu <code>main()</code>.');
     if (/unordered_map|unordered_set/.test(code)) tips.push('<code>unordered_map</code> có thể bị xung đột hash về $O(N^2)$ trên test lớn — thử đổi sang <code>sort</code> + <code>lower_bound</code> hoặc <code>map</code>.');
     tips.push('Kiểm tra độ phức tạp thuật toán với giới hạn N lớn nhất ở Subtask cuối (bấm nút <strong>🧮 Big-O</strong> phía trên để ước lượng nhanh).');
   } else if (diagV === 'WA') {

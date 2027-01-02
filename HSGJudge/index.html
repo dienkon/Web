@@ -24,9 +24,9 @@
   <script src="./vendor/codemirror/closebrackets.js"></script>
   <script src="./vendor/codemirror/active-line.js"></script>
 
-  <link rel="stylesheet" href="./styles.css?v=20270101g" />
-  <link rel="modulepreload" href="./security-guard.js?v=20261231g" />
-  <script type="module" src="./app.js?v=20270101h"></script>
+  <link rel="stylesheet" href="./styles.css?v=20270102a" />
+  <link rel="modulepreload" href="./security-guard.js?v=20270102a" />
+  <script type="module" src="./app.js?v=20270102b"></script>
 </head>
 <body>
 
@@ -188,8 +188,8 @@
         <button class="btn btn-sm" id="btnCloseServer">✕</button>
       </div>
       <p style="font-size:13px;color:var(--text-muted);margin-top:0;">
-        • <strong>Local C++17 Judge</strong> (<code class="inline">Start_HSGJudge.bat</code> tại <code class="inline">localhost:3456</code>): chấm trực tiếp bằng <code class="inline">judge.exe</code> trên đủ <strong>20 test lớn</strong> (kể cả $n=10^5$, $1000 \times 1000$) tại <code class="inline">D:\Dowloads\Bo_5_De_HSG_Tin_THPT</code>.<br/>
-        • <strong>Cloud C++17 Judge</strong> (tự động khi chạy trên GitHub Pages): biên dịch thật bằng GCC 14.2 C++17 qua API công khai và chấm đủ <strong>20 bộ test Subtask</strong> ngay trên trình duyệt!
+        • <strong>Local C++ Judge</strong> (<code class="inline">Start_HSGJudge.bat</code> tại <code class="inline">localhost:3456</code>): chấm trực tiếp bằng <code class="inline">g++ / judge.exe</code> (hỗ trợ <strong>C++98, C++11, C++14, C++17</strong>) trên đủ <strong>20 test lớn</strong> (kể cả $n=10^5$, $1000 \times 1000$) tại <code class="inline">D:\Dowloads\Bo_5_De_HSG_Tin_THPT</code>.<br/>
+        • <strong>Cloud C++ Judge</strong> (tự động khi chạy trên GitHub Pages): biên dịch thật bằng GCC 14.2 (hỗ trợ <strong>C++98 / C++11 / C++14 / C++17</strong>) qua API công khai và chấm đủ <strong>20 bộ test Subtask</strong> ngay trên trình duyệt!
       </p>
       <div class="form-group">
         <label>URL Local/Tunnel Judge Server (để trống = tự nhận diện):</label>
@@ -231,7 +231,7 @@
           <li><strong>Khởi tạo code trắng hoàn toàn:</strong> Không nạp code đã lưu từ phần Luyện tập, khóa Snapshots, Code mẫu cá nhân &amp; tải file <code class="inline">.cpp</code>.</li>
           <li><strong>Khóa Toàn màn hình &amp; Chống gian lận:</strong> Bắt buộc Toàn màn hình; chặn <code class="inline">F12</code>, DevTools, chuyển tab, dán code ngoài. Toàn bộ code &amp; vi phạm truyền trực tiếp về Giám thị.</li>
         </ul>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px;">
+        <div class="re-rules-cfg-grid">
           <div class="form-group" style="margin-bottom:0;">
             <label>Thời gian làm bài</label>
             <select id="realExamDurationSel" class="select" style="width:100%;">
@@ -239,6 +239,15 @@
               <option value="120">120 phút</option>
               <option value="90">90 phút</option>
               <option value="45">45 phút (Kiểm tra nhanh)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label>Chuẩn biên dịch C++</label>
+            <select id="realExamCppStdSel" class="select" style="width:100%;">
+              <option value="c++17">C++17 (Hiện đại)</option>
+              <option value="c++98">C++98 (Chuẩn thi HSG)</option>
+              <option value="c++14">C++14</option>
+              <option value="c++11">C++11</option>
             </select>
           </div>
           <div class="form-group" style="margin-bottom:0;">

@@ -115,6 +115,12 @@ function sanitizeId(str) {
   return String(str || '').replace(/[^A-Za-z0-9_]/g, '');
 }
 
+const ALLOWED_CPP_STDS = new Set(['c++98', 'c++11', 'c++14', 'c++17', 'c++20']);
+function normalizeCppStd(raw) {
+  const clean = String(raw || '').trim().toLowerCase();
+  return ALLOWED_CPP_STDS.has(clean) ? clean : 'c++17';
+}
+
 function cleanGccLog(raw, codeId) {
   return String(raw || '')
     .replace(/\x1B(?:\[[0-?]*[ -/]*[@-~]|\][^\x07\x1B]*(?:\x07|\x1B\\)|[@-Z\\-_])/g, '')
@@ -125,11 +131,12 @@ function cleanGccLog(raw, codeId) {
     .trim();
 }
 
-// Run C++17 code with custom input (for instant "Chạy thử" button)
-function runCustomSample({ probCode, fileCode, code, customInput }) {
+// Run C++ code with custom input (for instant "Chạy thử" button; supports C++98/11/14/17/20)
+function runCustomSample({ probCode, fileCode, code, customInput, cppStd }) {
   return new Promise((resolve) => {
     const rawId = sanitizeId(probCode) || 'MAIN';
     const codeId = sanitizeId(fileCode) || rawId;
+    const stdFlag = normalizeCppStd(cppStd);
     const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hsg_web_run_'));
     const srcPath = path.join(workDir, `${codeId}.cpp`);
     const exePath = path.join(workDir, `${codeId}.exe`);
@@ -147,7 +154,7 @@ function runCustomSample({ probCode, fileCode, code, customInput }) {
     };
 
     // 1. Compile
-    execFile('g++', ['-std=c++17', '-O2', '-pipe', '-fdiagnostics-color=never', srcPath, '-o', exePath], {
+    execFile('g++', [`-std=${stdFlag}`, '-O2', '-pipe', '-fdiagnostics-color=never', srcPath, '-o', exePath], {
       cwd: workDir,
       timeout: 15000,
       maxBuffer: 1024 * 1024,
@@ -157,6 +164,7 @@ function runCustomSample({ probCode, fileCode, code, customInput }) {
         return resolve({
           ok: false,
           status: 'CE',
+          cppStd: stdFlag,
           compileLog: cleanGccLog(compStderr || compOut || (compErr && compErr.message) || 'Compilation Error', codeId).slice(0, 4000),
           output: '',
           timeMs: 0,
@@ -195,6 +203,7 @@ function runCustomSample({ probCode, fileCode, code, customInput }) {
         resolve({
           ok: status === 'OK',
           status,
+          cppStd: stdFlag,
           detail,
           output: output.slice(0, 64000),
           stderr: (stderr || '').slice(0, 4000),
@@ -245,11 +254,21 @@ function loadRoadmapSuite(cleanProb) {
   return null;
 }
 
-function runSuiteJudge({ probCode, fileCode, studentName, code, scoreMode }) {
+function loadOfficialCloudSuite(cleanProb) {
+  const ctDir = path.join(DATA_DIR, 'cloud_tests');
+  const suitePath = path.normalize(path.join(ctDir, `${cleanProb}.json`));
+  if (suitePath.startsWith(ctDir) && fs.existsSync(suitePath)) {
+    return JSON.parse(fs.readFileSync(suitePath, 'utf8'));
+  }
+  return null;
+}
+
+function runSuiteJudge({ probCode, fileCode, studentName, code, scoreMode, cppStd, strictFileIO, suiteOverride, examIdOverride }) {
   return new Promise((resolve, reject) => {
     const cleanProb = sanitizeId(probCode);
     const ioCode = sanitizeId(fileCode) || cleanProb;
-    const suite = loadRoadmapSuite(cleanProb);
+    const stdFlag = normalizeCppStd(cppStd);
+    const suite = suiteOverride || loadRoadmapSuite(cleanProb);
     if (!suite) {
       return reject(new Error(`Không tìm thấy bộ test cho bài ${cleanProb}`));
     }
@@ -266,7 +285,7 @@ function runSuiteJudge({ probCode, fileCode, studentName, code, scoreMode }) {
       try { fs.rmSync(workDir, { recursive: true, force: true }); } catch (_) {}
     };
 
-    execFile('g++', ['-std=c++17', '-O2', '-pipe', '-fdiagnostics-color=never', srcPath, '-o', exePath], {
+    execFile('g++', [`-std=${stdFlag}`, '-O2', '-pipe', '-fdiagnostics-color=never', srcPath, '-o', exePath], {
       cwd: workDir,
       timeout: 20000,
       maxBuffer: 2 * 1024 * 1024,
@@ -291,11 +310,14 @@ function runSuiteJudge({ probCode, fileCode, studentName, code, scoreMode }) {
               }, (runErr, stdout) => {
                 const elapsed = Date.now() - t0;
                 let actual = '';
+                let hasFileOut = false;
                 if (fs.existsSync(outPath) && fs.statSync(outPath).size > 0) {
                   actual = fs.readFileSync(outPath, 'utf8');
+                  hasFileOut = true;
                 } else if (altOutPath && fs.existsSync(altOutPath) && fs.statSync(altOutPath).size > 0) {
                   actual = fs.readFileSync(altOutPath, 'utf8');
-                } else {
+                  hasFileOut = true;
+                } else if (!strictFileIO) {
                   actual = stdout || '';
                 }
                 if (runErr) {
@@ -304,12 +326,15 @@ function runSuiteJudge({ probCode, fileCode, studentName, code, scoreMode }) {
                   }
                   return resOne({ name: t.name, verdict: 'RTE', cpuMs: elapsed, wallMs: elapsed, peakMB: 0, detail: `Lỗi thực thi (exit ${runErr.code ?? 'crash'})` });
                 }
+                if (strictFileIO && !hasFileOut) {
+                  return resOne({ name: t.name, verdict: 'NO_OUT', cpuMs: elapsed, wallMs: elapsed, peakMB: 0, detail: `Chưa ghi tệp ${ioCode}.OUT (Strict File I/O)` });
+                }
                 const cmp = compareTokensServer(t.out, actual);
                 resOne({ name: t.name, verdict: cmp.ok ? 'AC' : 'WA', cpuMs: elapsed, wallMs: elapsed, peakMB: 0, detail: cmp.detail });
               });
               if (child.stdin) {
                 child.stdin.on('error', () => {});
-                child.stdin.end(t.inp || '');
+                child.stdin.end(strictFileIO ? '' : (t.inp || ''));
               }
             });
             testResults.push(r);
@@ -365,8 +390,9 @@ function runSuiteJudge({ probCode, fileCode, studentName, code, scoreMode }) {
           id: 'SUB_' + Date.now().toString(36).toUpperCase() + '_' + Math.random().toString(36).slice(2, 6).toUpperCase(),
           timestamp: new Date().toISOString(),
           studentName: String(studentName || 'Thí sinh').trim() || 'Thí sinh',
-          examId: `CH${String(suite.chapter || 1).padStart(2, '0')}`,
+          examId: examIdOverride || `CH${String(suite.chapter || 1).padStart(2, '0')}`,
           probCode: cleanProb,
+          cppStd: stdFlag,
           scoreMode: mode,
           earnedPoints: finalEarned,
           maxPoints: Number(suite.maxPoints),
@@ -475,6 +501,7 @@ const server = http.createServer(async (req, res) => {
       mode: 'local-cpp17',
       hasJudge,
       hasGpp,
+      supportedStds: ['c++17', 'c++98', 'c++14', 'c++11'],
       bundleDir: BUNDLE_DIR,
     });
   }
@@ -522,6 +549,26 @@ const server = http.createServer(async (req, res) => {
       }
       if (body.code.length > 65536) {
         return sendJson(req, res, 400, { error: 'Mã nguồn quá lớn (tối đa 64 KB).' });
+      }
+      const stdFlag = normalizeCppStd(body.cppStd);
+      if (stdFlag !== 'c++17' || !fs.existsSync(JUDGE_EXE)) {
+        const cleanProb = sanitizeId(body.probCode);
+        const officialSuite = loadOfficialCloudSuite(cleanProb);
+        if (officialSuite) {
+          const record = await runSuiteJudge({
+            ...body,
+            cppStd: stdFlag,
+            strictFileIO: Boolean(body.strictFileIO),
+            suiteOverride: officialSuite,
+            examIdOverride: sanitizeId(body.examId),
+          });
+          if (body.aiAudit && typeof body.aiAudit === 'object') record.aiAudit = body.aiAudit;
+          const db = readSubmissionsDb();
+          db.unshift(record);
+          if (db.length > 300) db.length = 300;
+          saveSubmissionsDb(db);
+          return sendJson(req, res, 200, record);
+        }
       }
       const judgeData = await runFullJudge(body);
       const student = judgeData.students && judgeData.students[0];

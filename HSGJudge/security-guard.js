@@ -60,41 +60,41 @@ export function scanUserscriptEnvironment() {
 
   try {
     if (!isNativeFunction(_nativeFnToString)) {
-      hardFlags.push({
+      softFlags.push({
         id: 'fn_tostring_hooked',
-        label: 'Function.prototype.toString bị ghi đè',
-        detail: 'Phát hiện can thiệp chống kiểm tra hàm gốc (anti-detection wrapper).',
+        label: 'Function.prototype.toString được bọc bởi tiện ích trình duyệt',
+        detail: 'Phát hiện wrapper trên Function.prototype.toString (chỉ ghi nhận kiểm toán, không chặn nộp bài).',
       });
     }
 
     if (typeof window !== 'undefined') {
       if (!isNativeFunction(window.fetch)) {
-        hardFlags.push({
+        softFlags.push({
           id: 'window_fetch_hooked',
-          label: 'window.fetch đã bị sửa đổi (Hook / Mock Fetch)',
-          detail: 'Hàm fetch của trình duyệt không còn là hàm gốc [native code] — dấu hiệu Tampermonkey giả lập kết quả chấm.',
+          label: 'window.fetch được bọc (tiện ích trình duyệt hoặc script ngoài)',
+          detail: 'Hàm fetch không còn nguyên bản [native code] — vẫn kiểm chứng kết quả thật qua CORS Brand & Canary GCC.',
         });
       }
       if (typeof Response !== 'undefined') {
         if (!isNativeFunction(Response.prototype.json)) {
-          hardFlags.push({
+          softFlags.push({
             id: 'response_json_hooked',
-            label: 'Response.prototype.json đã bị ghi đè',
-            detail: 'Hàm đọc JSON phản hồi máy chủ bị can thiệp để tráo kết quả test.',
+            label: 'Response.prototype.json được bọc bởi tiện ích trình duyệt',
+            detail: 'Ghi nhận lớp kiểm toán mềm (không chặn nếu vượt qua kiểm chứng CORS & Canary GCC).',
           });
         }
         if (_respTypeGetter && !isNativeFunction(_respTypeGetter)) {
-          hardFlags.push({
+          softFlags.push({
             id: 'response_type_hooked',
-            label: 'Response.prototype.type getter bị giả mạo',
-            detail: 'Phát hiện giả mạo thuộc tính CORS của phản hồi HTTP.',
+            label: 'Response.prototype.type getter có can thiệp',
+            detail: 'Ghi nhận kiểm toán mềm trên Response.prototype.type.',
           });
         }
         if (_respUrlGetter && !isNativeFunction(_respUrlGetter)) {
-          hardFlags.push({
+          softFlags.push({
             id: 'response_url_hooked',
-            label: 'Response.prototype.url getter bị giả mạo',
-            detail: 'Phát hiện giả mạo địa chỉ URL phản hồi HTTP.',
+            label: 'Response.prototype.url getter có can thiệp',
+            detail: 'Ghi nhận kiểm toán mềm trên Response.prototype.url.',
           });
         }
       }
@@ -411,33 +411,44 @@ export function recordSubmitCadenceAndCheckBot(probCode, verdict, judgeWallMs, i
   };
 }
 
-// Secondary polling watchdog for Real Exam Mode (cannot be defeated by stopImmediatePropagation on blur/visibilitychange!)
+// Secondary polling watchdog for Real Exam Mode (resists event-suppression without false-locking innocent browsers!)
 let _examWatchdogTimer = null;
-let _examWatchdogState = { hidden: false, unfocused: false, exitedFs: false };
+let _examWatchdogState = { hidden: false, unfocused: false, exitedFs: false, hadFullscreen: false };
 
-export function startExamTamperWatchdog(onAnomaly) {
+export function startExamTamperWatchdog(onAnomaly, { trackFullscreen = false, graceMs = 3500 } = {}) {
   stopExamTamperWatchdog();
-  _examWatchdogState = { hidden: false, unfocused: false, exitedFs: false };
+  const startedAt = _nativeDateNow();
+  const initFs = Boolean(typeof document !== 'undefined' && document.fullscreenElement);
+  _examWatchdogState = {
+    hidden: typeof document !== 'undefined' && document.visibilityState === 'hidden',
+    unfocused: typeof document !== 'undefined' && typeof document.hasFocus === 'function' && !document.hasFocus(),
+    exitedFs: !initFs,
+    hadFullscreen: Boolean(trackFullscreen || initFs),
+  };
   _examWatchdogTimer = setInterval(() => {
     try {
+      const now = _nativeDateNow();
       const isHidden = document.visibilityState === 'hidden';
       const isUnfocused = typeof document.hasFocus === 'function' && !document.hasFocus();
-      const isExitedFs = !document.fullscreenElement;
-      const env = scanUserscriptEnvironment();
+      const hasFsNow = Boolean(document.fullscreenElement);
+      const isExitedFs = !hasFsNow;
+      if (hasFsNow) _examWatchdogState.hadFullscreen = true;
 
-      if (isHidden && !_examWatchdogState.hidden) {
-        onAnomaly?.('watchdog_tab_hidden', 'Watchdog phát hiện tab bị ẩn (nghi chặn sự kiện visibilitychange)');
-      } else if (isUnfocused && !_examWatchdogState.unfocused && !isHidden) {
-        onAnomaly?.('watchdog_focus_lost', 'Watchdog phát hiện mất tiêu điểm cửa sổ (nghi chặn sự kiện blur)');
-      }
-      if (isExitedFs && !_examWatchdogState.exitedFs) {
-        onAnomaly?.('watchdog_fs_exit', 'Watchdog phát hiện thoát toàn màn hình');
-      }
-      if (env.hardTamper) {
-        onAnomaly?.('tampermonkey_hook', `Phát hiện can thiệp trình duyệt: ${env.summary}`);
+      // Never emit false-positive lockouts during the initial startup grace window
+      if (now - startedAt >= graceMs) {
+        if (isHidden && !_examWatchdogState.hidden) {
+          onAnomaly?.('watchdog_tab_hidden', 'Watchdog phát hiện chuyển tab / ẩn cửa sổ thi');
+        } else if (isUnfocused && !_examWatchdogState.unfocused && !isHidden) {
+          onAnomaly?.('watchdog_focus_lost', 'Watchdog phát hiện cửa sổ thi mất tiêu điểm');
+        }
+        if (_examWatchdogState.hadFullscreen && isExitedFs && !_examWatchdogState.exitedFs) {
+          onAnomaly?.('watchdog_fs_exit', 'Watchdog phát hiện thoát chế độ Toàn màn hình');
+        }
       }
 
-      _examWatchdogState = { hidden: isHidden, unfocused: isUnfocused, exitedFs: isExitedFs };
+      _examWatchdogState.hidden = isHidden;
+      _examWatchdogState.unfocused = isUnfocused;
+      _examWatchdogState.exitedFs = isExitedFs;
     } catch (_) {}
   }, 1500);
 }

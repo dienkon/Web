@@ -8,7 +8,7 @@
 // ============================================================================
 
 import { SKILL_TOPICS } from './topics-catalog.js?v=20270101b';
-import { buildSampleDiffHtml } from './student-tools.js?v=20270101d';
+import { buildSampleDiffHtml } from './student-tools.js?v=20270102a';
 
 const STORAGE_COUNTDOWN_KEY = 'hsgoj_exam_countdown_v1';
 const STORAGE_CUSTOM_TESTS_KEY = 'hsgoj_custom_tests_v1';
@@ -580,7 +580,7 @@ using namespace std;
 // Viết nhanh Code Trâu (duyệt O(N^2) / O(2^N) chắc chắn đúng với N nhỏ)
 int main() {
     ios::sync_with_stdio(false);
-    cin.tie(nullptr);
+    cin.tie(NULL);
 
     return 0;
 }`;

@@ -30,10 +30,11 @@ import {
   recordSubmitCadenceAndCheckBot,
   startExamTamperWatchdog,
   stopExamTamperWatchdog,
-} from './security-guard.js?v=20261231g';
+} from './security-guard.js?v=20270102a';
 import {
   SUBMISSIONS_PAGE_SIZE,
   SUBMISSIONS_MAX_LOADED,
+  getServerNowMs,
   registerWithUsername,
   loginWithUsername,
   logoutUser,
@@ -75,7 +76,7 @@ import {
   updateUserPresence,
   stopUserPresence,
   subscribeOnlinePresence,
-} from './firebase-client.js?v=20270101h';
+} from './firebase-client.js?v=20270102a';
 import {
   initChatDock,
   syncChatDockVisibility,
@@ -86,7 +87,7 @@ import {
   openDirectChatWithUser,
   closeChatDockPanel,
   isChatDockOpen,
-} from './chat-dock.js?v=20270101h';
+} from './chat-dock.js?v=20270102a';
 import {
   mountProblemScratchpad,
   destroyProblemScratchpad,
@@ -114,7 +115,7 @@ import {
   openOnboardingTourModal,
   renderGuidePage,
   hasSeenOnboardingTour,
-} from './onboarding-guide.js?v=20270101d';
+} from './onboarding-guide.js?v=20270102a';
 import {
   SKILL_TOPICS,
   SKILL_TOPICS_MAP,
@@ -149,11 +150,15 @@ import {
   isCommandPaletteOpen,
   openComplexityCalculatorModal,
   openSnippetPickerModal,
-} from './student-tools.js?v=20270101d';
+} from './student-tools.js?v=20270102a';
 import {
   IDE_ENVIRONMENTS,
+  CPP_STANDARDS,
   getSavedIdeEnv,
   saveIdeEnv,
+  getSavedCppStd,
+  saveCppStd,
+  getCppStdMeta,
   applyIdeEnvironmentToEditor,
   updateIdeStatusBar,
   attachEnvironmentAutocomplete,
@@ -166,7 +171,7 @@ import {
   saveCodeSnapshot,
   openSnapshotsModal,
   scanCppStaticPitfalls,
-} from './ide-environments.js?v=20270101h';
+} from './ide-environments.js?v=20270102b';
 import {
   mountExamCountdown,
   destroyExamCountdown,
@@ -178,7 +183,7 @@ import {
   createVirtualContest,
   pickVirtualContestProblems,
   renderVirtualContestCardHtml,
-} from './study-powertools.js?v=20270101d';
+} from './study-powertools.js?v=20270102a';
 import {
   COMPETITIVE_TIERS,
   COMPETITIVE_OUTFITS,
@@ -235,6 +240,12 @@ function loadJsonStorage(key, fallback) {
   } catch (_) {
     return fallback;
   }
+}
+
+function saveJsonStorage(key, value) {
+  try {
+    localStorage.setItem(key, JSON.stringify(value));
+  } catch (_) {}
 }
 
 const DEFAULT_PROB_FONT = 14;
@@ -305,6 +316,7 @@ const state = {
   cmEditor: null,
   cmAutocomplete: null,
   ideEnv: getSavedIdeEnv(),
+  cppStd: getSavedCppStd(),
   activeProblemRef: null,
   staticScanTimer: null,
   staticFindings: [],
@@ -325,6 +337,12 @@ const state = {
   pendingRealExamId: null,
   realExam: {
     active: false,
+    starting: false,
+    enteredFullscreen: false,
+    graceUntil: 0,
+    baseDw: 0,
+    baseDh: 0,
+    baseCaptured: false,
     examId: '',
     allowedProbs: [],
     startedAt: 0,
@@ -748,10 +766,13 @@ async function ensureCommunityStatsLoaded(forceRefresh = false) {
   try {
     const res = await fetchCommunitySubmissionsStats(forceRefresh);
     state.communityStats = res;
+    renderAuthHeader();
+    notifyChatDockAuthChanged();
     if (state.route.page === 'problems') renderProblemsTableBody();
     else if (state.route.page === 'standings') renderStandingsPage(false, false);
     else if (state.route.page === 'contests') renderContestsPage();
     else if (state.route.page === 'home') renderHomePage();
+    else if (state.route.page === 'profile') renderProfilePage(state.route.param || '');
     else if (state.route.page === 'problem' && state.activeProblemRef) {
       const host = $('probCommunityStrip');
       if (host) host.innerHTML = buildProblemCommunityStripHtml(state.activeProblemRef.code);
@@ -807,22 +828,57 @@ function getActiveContestMultiplierForProblem(probCode) {
   return { mode: 'practice', multiplier: 1, contestId: '', label: 'Luyện tập ×1' };
 }
 
+function computeEffectiveUserPoints(u, commBonusInfo = null) {
+  const hasExamField = typeof u?.examPoints === 'number';
+  const hasRmField = typeof u?.roadmapPoints === 'number';
+  const scoresMap = u?.examScores || u?.scores || null;
+  const rmScoresMap = u?.roadmapScores || null;
+  const examPts = hasExamField
+    ? Number(u.examPoints)
+    : (scoresMap ? Object.values(scoresMap).reduce((s, v) => s + (Number(v) || 0), 0) : 0);
+  const rmPts = hasRmField
+    ? Number(u.roadmapPoints)
+    : (rmScoresMap ? Object.values(rmScoresMap).reduce((s, v) => s + (Number(v) || 0), 0) : 0);
+  const storedBonus = Number(u?.contestBonusPoints || 0);
+  let basePts = Number((examPts + rmPts).toFixed(2));
+  if (!hasExamField && !hasRmField && !scoresMap && !rmScoresMap && typeof u?.totalPoints === 'number') {
+    basePts = Math.max(0, Number((Number(u.totalPoints) - storedBonus).toFixed(2)));
+  }
+  const hasCommLoaded = Boolean(state.communityStats);
+  const commBonus = Number(commBonusInfo?.contestBonusPoints || 0);
+  const bonusPts = hasCommLoaded
+    ? (commBonus > 0 ? commBonus : storedBonus)
+    : (commBonus > 0 ? commBonus : storedBonus);
+  const totalPts = Number((basePts + bonusPts).toFixed(2));
+  const realExamAcCount = hasCommLoaded
+    ? Math.max(Number(commBonusInfo?.realExamAcCount || 0), Number(u?.realExamAcCount || 0))
+    : Number(u?.realExamAcCount || commBonusInfo?.realExamAcCount || 0);
+  return {
+    examPts: Number(examPts.toFixed(2)),
+    rmPts: Number(rmPts.toFixed(2)),
+    basePts,
+    bonusPts: Number(bonusPts.toFixed(2)),
+    totalPts,
+    realExamAcCount,
+  };
+}
+
 function getMyTotalStats() {
   const pub = state.myPublicProfile;
   const bonusInfo = getUserContestBonusInfo(state.user?.uid);
-  const bonus = Number(bonusInfo.contestBonusPoints || 0);
   if (pub && typeof pub.totalPoints === 'number') {
-    const basePts = Number(pub.totalPoints || 0);
+    const eff = computeEffectiveUserPoints(pub, bonusInfo);
     return {
-      basePoints: basePts,
-      contestBonusPoints: bonus,
-      totalPoints: Number((basePts + bonus).toFixed(2)),
+      basePoints: eff.basePts,
+      contestBonusPoints: eff.bonusPts,
+      totalPoints: eff.totalPts,
       solvedCount: Number(pub.solvedCount || 0),
-      realExamAcCount: Number(bonusInfo.realExamAcCount || 0),
+      realExamAcCount: eff.realExamAcCount,
       avgSolveSec: Number(bonusInfo.avgSolveSec || 0),
       avatarColor: pub.avatarColor || '#2563eb',
     };
   }
+  const bonus = Number(bonusInfo.contestBonusPoints || 0);
   const examPts = Object.values(state.user?.bestScores || {}).reduce((s, v) => s + (Number(v) || 0), 0);
   const rmPts = Object.values(state.roadmapProgress?.scores || {}).reduce((s, v) => s + (Number(v) || 0), 0);
   const examAc = Object.values(state.user?.acProblems || {}).filter(Boolean).length;
@@ -1652,7 +1708,12 @@ function getRealExamUsageForCurrentUser() {
   for (const exId of (cloudInfo.realExamUsedExams || [])) usedExams.add(exId);
   for (const pc of (cloudInfo.realExamUsedProbs || [])) usedProbs.add(pc);
 
-  if (state.realExamLiveRecord?.examId) {
+  if (
+    state.realExamLiveRecord?.examId &&
+    state.realExamLiveRecord?.status === 'finished' &&
+    state.realExamLiveRecord?.scores &&
+    Object.keys(state.realExamLiveRecord.scores).length > 0
+  ) {
     usedExams.add(String(state.realExamLiveRecord.examId));
   }
   return { usedExams, usedProbs };
@@ -1737,6 +1798,8 @@ async function openRealExamModal(examId) {
     const optVal = String(ex.durationMin);
     if (Array.from(durSel.options).some(o => o.value === optVal)) durSel.value = optVal;
   }
+  const stdSel = $('realExamCppStdSel');
+  if (stdSel) stdSel.value = state.cppStd || 'c++17';
 
   const fmtList = (arr) => arr.map(p => p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code).join(', ');
   if (elig.firstX10Probs.length > 0 && elig.alreadyAcProbs.length === 0) {
@@ -1864,7 +1927,11 @@ function renderRealExamPacketPanel(currentProbCode = '') {
 
 function saveRealExamSubmissionPacket(prob) {
   const re = state.realExam;
-  if (!re.active || re.lockedByViolation || !prob) return;
+  if (!re.active || !prob) return;
+  if (re.lockedByViolation) {
+    showToast('🔒 Bài thi đang bị khóa do vượt ngưỡng vi phạm — bấm "🏁 Nộp toàn bài & Chấm điểm" hoặc nhờ Giám thị mở khóa!', 'warn', 3600);
+    return;
+  }
   const code = state.cmEditor?.getValue() || '';
   if (!code.trim()) {
     showToast('⚠ Mã nguồn đang trống — hãy viết bài trước khi chốt bài nộp!', 'warn', 2400);
@@ -1892,6 +1959,8 @@ function saveRealExamSubmissionPacket(prob) {
   if (swLink && !swLink.textContent.includes('📦')) {
     swLink.textContent = swLink.textContent.trim() + ' 📦';
   }
+  if (state.consoleCollapsed) setConsoleCollapsed(false);
+  switchConsoleTab('verdict');
   renderRealExamPacketPanel(prob.code);
 
   const lines = code.split('\n').length;
@@ -1943,6 +2012,10 @@ function recordRealExamViolation(type, detail, { showOverlay = false, cooldownMs
   const re = state.realExam;
   if (!re.active || !state.user) return;
   const now = Date.now();
+  // Startup grace period prevents false violations from fullscreen prompt transitions or initial layout shifts
+  if (re.graceUntil && now < re.graceUntil && ['window_blur', 'exit_fullscreen', 'devtools_detected', 'watchdog_fs_exit', 'route_escape'].includes(type)) {
+    return;
+  }
   if (cooldownMs > 0 && now - re.lastViolationTs < cooldownMs && type !== 'exit_fullscreen') return;
   re.lastViolationTs = now;
   re.violationsCount++;
@@ -1999,7 +2072,9 @@ async function tryRequestFullscreenSafe(timeoutMs = 350) {
   }
 }
 
-async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
+async function startRealExam(examId, durationMin = 180, maxViolations = 5, cppStdChoice = null) {
+  const re = state.realExam;
+  if (re.starting) return;
   const ex = findContestById(examId);
   if (!ex || !ex.problems?.length || !state.user) return;
   const elig = getRealExamEligibility(examId);
@@ -2008,129 +2083,159 @@ async function startRealExam(examId, durationMin = 180, maxViolations = 5) {
     showToast(`⚠ ${elig.reason}`, 'warn', 3200);
     return;
   }
-  stopContestTimer();
-
-  // Trigger fullscreen synchronously inside click gesture, but NEVER hang if browser/iOS/webview ignores it!
-  const enteredFs = await tryRequestFullscreenSafe(350);
-
-  const now = Date.now();
-  const re = state.realExam;
-  re.active = true;
-  re.examId = examId;
-  re.allowedProbs = ex.problems.map(p => p.code);
-  re.startedAt = now;
-  re.endAt = now + durationMin * 60 * 1000;
-  re.maxViolations = maxViolations;
-  re.violationsCount = 0;
-  re.violations = [];
-  re.lockedByViolation = false;
-  re.examScores = {};
-  re.sessionCodes = {};
-  re.blankCodes = {};
-  re.submittedCodes = {};
-  re.probScoringRules = elig.probRules;
-  re.isFirstRealExamForContest = elig.firstX10Probs.length > 0;
-  re.isGrading = false;
-  re.acLockedProbs = new Set();
-  re.submittedProbs = new Set();
-  re.lastViolationTs = 0;
-  re.lastDevtoolsTs = 0;
-  re.internalClipboard = '';
-
-  // ALWAYS start EVERY Real Exam problem with a 100% clean blank template (NEVER load saved practice code or custom template!)
-  const firstProb = re.allowedProbs[0];
-  const initialCodes = {};
-  for (const p of ex.problems) {
-    const disp = p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code;
-    const blankTpl = getSystemDefaultTemplate(disp);
-    initialCodes[p.code] = blankTpl;
-    re.sessionCodes[p.code] = blankTpl;
-    re.blankCodes[p.code] = blankTpl;
-  }
-
-  // Consume the 1st-attempt ×10 slot immediately on start (subsequent retries stay allowed at ×1, never ×10!)
-  markRealExamUsedLocal(examId, re.allowedProbs);
-  state.realExamLiveRecord = { examId, startedAt: now, status: 'active' };
-
-  state.activeProblemTab = 'statement';
-  state.activeConsoleTab = 'custom';
-  $('realExamRulesModal').classList.remove('open');
-  hideExamLockOverlay();
-  updateRealExamBannerUI();
-
-  // Register Live Proctoring session on RTDB
-  startLiveExamSession(state.user, {
-    examId,
-    activeProb: firstProb,
-    timeLeftSec: durationMin * 60,
-    maxViolations,
-    fullscreen: enteredFs,
-    activeCode: initialCodes[firstProb],
-    codes: initialCodes,
-    scores: {},
-  }).catch(err => {
-    showToast('⚠ Lỗi kết nối Giám sát RTDB: ' + err.message, 'warn', 3500);
-  });
-
-  // Listen for live commands from Admin Proctor!
-  if (re.unsubAdminAction) re.unsubAdminAction();
-  re.unsubAdminAction = subscribeExamAdminAction(state.user.uid, (act) => {
-    if (!re.active || !act || !act.ts || act.ts < re.startedAt) return;
-    if (act.type === 'warn') {
-      showToast(`📢 GIÁM THỊ NHẮC NHỞ: ${act.message || 'Vui lòng tập trung làm bài nghiêm túc!'}`, 'warn', 6000);
-    } else if (act.type === 'unlock') {
-      re.lockedByViolation = false;
-      hideExamLockOverlay();
-      updateRealExamBannerUI();
-      showToast('🔓 Giám thị đã mở khóa bài thi cho bạn! Hãy bật lại Toàn màn hình.', 'ok', 4500);
-    } else if (act.type === 'force_finish') {
-      showToast(`⛔ Giám thị đã thu bài thi: ${act.message || 'Đang thu bài & chấm điểm tự động...'}`, 'warn', 6000);
-      executeBatchGradeRealExam({ reason: 'force_finish' });
+  re.starting = true;
+  try {
+    stopContestTimer();
+    if (cppStdChoice) {
+      state.cppStd = saveCppStd(cppStdChoice);
     }
-  });
 
-  // 1s Countdown timer
-  re.timerId = setInterval(() => {
-    if (!re.active) return;
-    const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
+    // Trigger fullscreen synchronously inside click gesture, but NEVER hang or penalize if browser denies it!
+    const enteredFs = await tryRequestFullscreenSafe(400);
+
+    const firstProb = ex.problems[0].code;
+    // Preload curated roadmap problem chapter data BEFORE activating route lock so entry renders instantly
+    if (state.roadmapProblemsMap.has(firstProb)) {
+      await ensureRoadmapProblemLoaded(firstProb).catch(() => null);
+    }
+
+    const now = Date.now();
+    re.active = true;
+    re.enteredFullscreen = Boolean(enteredFs || document.fullscreenElement);
+    re.graceUntil = now + 3500;
+    re.baseCaptured = false;
+    re.baseDw = 0;
+    re.baseDh = 0;
+    re.examId = examId;
+    re.allowedProbs = ex.problems.map(p => p.code);
+    re.startedAt = now;
+    re.endAt = now + durationMin * 60 * 1000;
+    re.maxViolations = maxViolations;
+    re.violationsCount = 0;
+    re.violations = [];
+    re.lockedByViolation = false;
+    re.examScores = {};
+    re.sessionCodes = {};
+    re.blankCodes = {};
+    re.submittedCodes = {};
+    re.probScoringRules = elig.probRules;
+    re.isFirstRealExamForContest = elig.firstX10Probs.length > 0;
+    re.isGrading = false;
+    re.acLockedProbs = new Set();
+    re.submittedProbs = new Set();
+    re.lastViolationTs = 0;
+    re.lastDevtoolsTs = 0;
+    re.internalClipboard = '';
+
+    // ALWAYS start EVERY Real Exam problem with a 100% clean blank template (NEVER load saved practice code or custom template!)
+    const initialCodes = {};
+    for (const p of ex.problems) {
+      const disp = p.displayCode || p.alias || getProbDisplayCode(p.code) || p.code;
+      const blankTpl = getSystemDefaultTemplate(disp);
+      initialCodes[p.code] = blankTpl;
+      re.sessionCodes[p.code] = blankTpl;
+      re.blankCodes[p.code] = blankTpl;
+    }
+
+    state.activeProblemTab = 'statement';
+    state.activeConsoleTab = 'custom';
+    $('realExamRulesModal').classList.remove('open');
+    hideExamLockOverlay();
     updateRealExamBannerUI();
-    if (remSec <= 0) {
-      showToast('⏰ Đã hết giờ làm bài! Hệ thống tự động thu toàn bộ bài & chấm 20 tests/bài.', 'warn', 5000);
-      executeBatchGradeRealExam({ reason: 'timeout' });
+
+    // Register Live Proctoring session on RTDB (non-blocking)
+    startLiveExamSession(state.user, {
+      examId,
+      activeProb: firstProb,
+      timeLeftSec: durationMin * 60,
+      maxViolations,
+      fullscreen: re.enteredFullscreen,
+      activeCode: initialCodes[firstProb],
+      codes: initialCodes,
+      scores: {},
+    }).catch(err => {
+      showToast('⚠ Lỗi kết nối Giám sát RTDB: ' + err.message, 'warn', 3500);
+    });
+
+    // Listen for live commands from Admin Proctor!
+    if (re.unsubAdminAction) re.unsubAdminAction();
+    re.unsubAdminAction = subscribeExamAdminAction(state.user.uid, (act) => {
+      if (!re.active || !act || !act.ts || act.ts < re.startedAt) return;
+      if (act.type === 'warn') {
+        showToast(`📢 GIÁM THỊ NHẮC NHỞ: ${act.message || 'Vui lòng tập trung làm bài nghiêm túc!'}`, 'warn', 6000);
+      } else if (act.type === 'unlock') {
+        re.lockedByViolation = false;
+        hideExamLockOverlay();
+        updateRealExamBannerUI();
+        showToast('🔓 Giám thị đã mở khóa bài thi cho bạn!', 'ok', 4500);
+      } else if (act.type === 'force_finish') {
+        showToast(`⛔ Giám thị đã thu bài thi: ${act.message || 'Đang thu bài & chấm điểm tự động...'}`, 'warn', 6000);
+        executeBatchGradeRealExam({ reason: 'force_finish' });
+      }
+    });
+
+    // 1s Countdown timer
+    if (re.timerId) clearInterval(re.timerId);
+    re.timerId = setInterval(() => {
+      if (!re.active) return;
+      const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
+      updateRealExamBannerUI();
+      if (remSec <= 0) {
+        showToast('⏰ Đã hết giờ làm bài! Hệ thống tự động thu toàn bộ bài & chấm 20 tests/bài.', 'warn', 5000);
+        executeBatchGradeRealExam({ reason: 'timeout' });
+      }
+    }, 1000);
+
+    // 10s Heartbeat to RTDB
+    if (re.heartbeatId) clearInterval(re.heartbeatId);
+    re.heartbeatId = setInterval(() => {
+      if (!re.active || !state.user) return;
+      const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
+      syncLiveExamState(state.user.uid, {
+        timeLeftSec: remSec,
+        fullscreen: Boolean(document.fullscreenElement),
+        tabVisible: !document.hidden,
+        status: re.lockedByViolation ? 'locked' : (re.violationsCount > 0 ? 'warning' : 'active'),
+      }).catch(() => {});
+    }, 10000);
+
+    // 2s Docked DevTools dimension delta detector (captures baseline first so high-DPI / Edge sidebar NEVER false-fires!)
+    if (re.devtoolsId) clearInterval(re.devtoolsId);
+    re.devtoolsId = setInterval(() => {
+      if (!re.active || !document.fullscreenElement || !document.hasFocus() || isAdmin()) return;
+      if (Date.now() < (re.graceUntil || 0)) return;
+      const dw = Math.abs(window.outerWidth - window.innerWidth);
+      const dh = Math.abs(window.outerHeight - window.innerHeight);
+      if (!re.baseCaptured) {
+        re.baseDw = dw;
+        re.baseDh = dh;
+        re.baseCaptured = true;
+        return;
+      }
+      if (((dw - re.baseDw) > 260 || (dh - re.baseDh) > 260) && Date.now() - re.lastDevtoolsTs > 8000) {
+        re.lastDevtoolsTs = Date.now();
+        recordRealExamViolation('devtools_detected', 'Phát hiện thay đổi kích thước nghi mở DevTools', { showOverlay: true, cooldownMs: 0 });
+      }
+    }, 2000);
+
+    // Secondary polling watchdog (grace-aware; only watches fullscreen exit if fullscreen was actually entered!)
+    startExamTamperWatchdog((vType, vDetail) => {
+      if (!re.active) return;
+      recordRealExamViolation(vType, vDetail, { showOverlay: true, cooldownMs: 2500 });
+    }, { trackFullscreen: re.enteredFullscreen, graceMs: 3500 });
+
+    // Navigate reliably even if location.hash was ALREADY on #/problem/${firstProb}!
+    const targetHash = `#/problem/${firstProb}`;
+    if (location.hash === targetHash) {
+      renderCurrentPage();
+    } else {
+      navigate(targetHash);
     }
-  }, 1000);
-
-  // 10s Heartbeat to RTDB
-  re.heartbeatId = setInterval(() => {
-    if (!re.active || !state.user) return;
-    const remSec = Math.max(0, Math.floor((re.endAt - Date.now()) / 1000));
-    syncLiveExamState(state.user.uid, {
-      timeLeftSec: remSec,
-      fullscreen: Boolean(document.fullscreenElement),
-      tabVisible: !document.hidden,
-      status: re.lockedByViolation ? 'locked' : (re.violationsCount > 0 ? 'warning' : 'active'),
-    }).catch(() => {});
-  }, 10000);
-
-  // 1.5s Docked DevTools dimension detector
-  re.devtoolsId = setInterval(() => {
-    if (!re.active || !document.fullscreenElement) return;
-    const dw = Math.abs(window.outerWidth - window.innerWidth);
-    const dh = Math.abs(window.outerHeight - window.innerHeight);
-    if ((dw > 180 || dh > 180) && Date.now() - re.lastDevtoolsTs > 6000) {
-      re.lastDevtoolsTs = Date.now();
-      recordRealExamViolation('devtools_detected', 'Phát hiện kích thước cửa sổ nghi mở DevTools', { showOverlay: true, cooldownMs: 0 });
-    }
-  }, 1500);
-
-  // Secondary Anti-Tampermonkey polling watchdog (resists event-suppression userscripts!)
-  startExamTamperWatchdog((vType, vDetail) => {
-    if (!re.active) return;
-    recordRealExamViolation(vType, vDetail, { showOverlay: true, cooldownMs: 2500 });
-  });
-
-  navigate(`#/problem/${firstProb}`);
-  showToast(`🛡 Đã bật Phòng Thi Thật ${ex.title} — Giám thị đang quan sát trực tuyến`, 'ok', 3200);
+    const stdLbl = getCppStdMeta(state.cppStd).label;
+    showToast(`🛡 Đã bật Phòng Thi Thật ${ex.title} (${stdLbl}) — Giám thị đang quan sát trực tuyến`, 'ok', 3400);
+  } finally {
+    re.starting = false;
+  }
 }
 
 async function endRealExam(status = 'finished', { silent = false } = {}) {
@@ -2282,9 +2387,15 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
   const blankCodes = { ...(re.blankCodes || {}) };
   const submittedProbsSet = new Set(re.submittedProbs || []);
   const prevTierBeforeExam = getCompetitiveTier(getMyTotalStats().totalPoints, getMyTotalStats().solvedCount);
+  const activeCppStd = state.cppStd || 'c++17';
+  const activeStdLbl = getCppStdMeta(activeCppStd).label;
 
-  // Immediately consume 1st-attempt local record and exit Real Exam lock cleanly
-  markRealExamUsedLocal(examId, examProblemsMeta.map(p => p.code));
+  const parsePtsNum = (val, fallback = 7) => {
+    const n = parseFloat(String(val ?? '').replace(',', '.'));
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+
+  // Exit Real Exam lock cleanly BEFORE batch grading begins
   await endRealExam('finished', { silent: true });
 
   const modal = $('realExamGradingModal');
@@ -2296,7 +2407,7 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
       ? `⏰ Hết giờ — Hội Đồng Chấm Thi Thật (${examTitle})`
       : reason === 'force_finish'
         ? `⛔ Giám thị thu bài — Hội Đồng Chấm Thi Thật (${examTitle})`
-        : `🏆 Hội Đồng Chấm Thi Thật — ${examTitle}`;
+        : `🏆 Hội Đồng Chấm Thi Thật — ${examTitle} (${activeStdLbl})`;
   }
   if (closeBtn) closeBtn.style.display = 'none';
   if (modal) modal.classList.add('open');
@@ -2311,6 +2422,8 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
     let finalCode = '';
     if (lockedCode.trim() && lockedCode.trim() !== blankTrim) finalCode = lockedCode;
     else if (draftCode.trim() && draftCode.trim() !== blankTrim) finalCode = draftCode;
+    const isRmCode = Boolean(p.isRoadmap || isRoadmapCode(p.code));
+    const defaultMaxPts = isRmCode ? getRoadmapProblemMaxPoints(p.code) : parsePtsNum(p.points, 7);
     return {
       idx,
       meta: p,
@@ -2324,14 +2437,43 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
       acTests: 0,
       totalTests: p.testCount || 20,
       earnedPoints: 0,
-      maxPoints: Number(p.points || (p.isRoadmap ? getRoadmapProblemMaxPoints(p.code) : 7)) || 7,
+      maxPoints: isRmCode ? defaultMaxPts : parsePtsNum(p.points, defaultMaxPts),
       baseGain: 0,
       bonusPoints: 0,
       record: null,
       errorMsg: '',
+      syncError: '',
+      payloadToSync: null,
       cloudSynced: false,
     };
   });
+
+  // Only consume the 1st-attempt ×10 slot if the student actually submitted at least 1 problem!
+  const submittedAny = gradeRows.some(r => r.status !== 'skipped');
+  if (submittedAny) {
+    markRealExamUsedLocal(examId, examProblemsMeta.map(p => p.code));
+  }
+
+  const retrySingleRowSync = async (row) => {
+    if (!state.user || !row?.payloadToSync || row.cloudSynced) return;
+    row.syncError = '';
+    renderGradingModal(true);
+    try {
+      const syncRes = await recordCloudSubmission(state.user, row.payloadToSync);
+      row.cloudSynced = true;
+      row.syncError = '';
+      if (syncRes?.updatedProfile) state.user = syncRes.updatedProfile;
+      if (syncRes?.publicProfile) state.myPublicProfile = syncRes.publicProfile;
+      state.problemSubsCache.delete(row.codeId);
+      await ensureCommunityStatsLoaded(true).catch(() => {});
+      renderAuthHeader();
+      showToast(`✅ Đã đồng bộ điểm bài ${row.disp} lên Bảng Xếp Hạng!`, 'ok', 2800);
+    } catch (err) {
+      row.syncError = `Lỗi đồng bộ BXH: ${err?.message || 'Không xác định'}`;
+      showToast(`⚠ Đồng bộ lại thất bại: ${err?.message || err}`, 'warn', 3200);
+    }
+    renderGradingModal(true);
+  };
 
   const renderGradingModal = (finished = false) => {
     if (!bodyEl) return;
@@ -2341,6 +2483,7 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
     const totalBaseGain = gradeRows.reduce((s, r) => s + Number(r.baseGain || 0), 0);
     const totalBonusGain = gradeRows.reduce((s, r) => s + Number(r.bonusPoints || 0), 0);
     const totalRankGain = Number((totalBaseGain + totalBonusGain).toFixed(2));
+    const hasAnySyncErr = gradeRows.some(r => Boolean(r.syncError));
 
     const summaryHeroHtml = `
       <div class="re-grade-hero">
@@ -2358,8 +2501,8 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
           <div style="font-size:11px;color:#cbd5e1;">${totalBonusGain > 0 ? `Gốc +${formatScoreSmart(totalBaseGain)}đ · Thưởng ×10 +${formatScoreSmart(totalBonusGain)}đ` : (totalBaseGain > 0 ? 'Thi lại ×1 · Cộng điểm cải thiện' : 'Không cộng thêm điểm')}</div>
         </div>
         <div>
-          <div class="re-grade-stat-lbl">Thời gian làm bài</div>
-          <div class="re-grade-stat-val mono" style="font-size:17px;">${formatSolveDuration(totalElapsedSec)}</div>
+          <div class="re-grade-stat-lbl">Thời gian làm · Chuẩn</div>
+          <div class="re-grade-stat-val mono" style="font-size:16px;">${formatSolveDuration(totalElapsedSec)} · ${activeStdLbl}</div>
         </div>
       </div>`;
 
@@ -2380,11 +2523,13 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
       }
       const rankGainThis = Number((Number(r.baseGain || 0) + Number(r.bonusPoints || 0)).toFixed(2));
       const rankCell = r.status === 'done'
-        ? (r.rule.tier === 'already_ac'
-            ? `<span style="font-size:11.5px;color:var(--text-muted);">+0đ (Đã AC)</span>`
-            : rankGainThis > 0
-              ? `<strong class="mono" style="color:var(--success);">+${formatScoreSmart(rankGainThis)}đ</strong>${r.bonusPoints > 0 ? `<div style="font-size:10.5px;color:#f59e0b;">×10 (+${formatScoreSmart(r.bonusPoints)}đ)</div>` : ''}`
-              : `<span style="font-size:11.5px;color:var(--text-muted);">+0đ</span>`)
+        ? (r.syncError
+            ? `<span style="font-size:11.5px;color:var(--danger);font-weight:700;">⚠ Chưa đồng bộ</span>`
+            : r.rule.tier === 'already_ac'
+              ? `<span style="font-size:11.5px;color:var(--text-muted);">+0đ (Đã AC)</span>`
+              : rankGainThis > 0
+                ? `<strong class="mono" style="color:var(--success);">+${formatScoreSmart(rankGainThis)}đ</strong>${r.bonusPoints > 0 ? `<div style="font-size:10.5px;color:#f59e0b;">×10 (+${formatScoreSmart(r.bonusPoints)}đ)</div>` : ''}${r.cloudSynced ? `<div style="font-size:10px;color:var(--success);">✔ Đã lên BXH</div>` : ''}`
+                : `<span style="font-size:11.5px;color:var(--text-muted);">+0đ</span>`)
         : '—';
       let detailHtml = '';
       if (r.status === 'done' && r.record?.problem) {
@@ -2399,6 +2544,13 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
         }
       } else if (r.errorMsg) {
         detailHtml = `<div class="err-text" style="font-size:11.8px;margin-top:4px;">${escapeHtml(r.errorMsg)}</div>`;
+      }
+      if (r.syncError) {
+        detailHtml += `
+          <div class="re-sync-err-box">
+            <span>⚠ ${escapeHtml(r.syncError)}</span>
+            ${finished ? `<button type="button" class="btn btn-sm btn-danger" data-retry-sync-idx="${r.idx}">🔄 Đồng bộ lại BXH</button>` : ''}
+          </div>`;
       }
       return `
         <tr>
@@ -2419,6 +2571,7 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
 
     bodyEl.innerHTML = `
       ${summaryHeroHtml}
+      ${finished && hasAnySyncErr ? `<div class="callout warn" style="margin:0;padding:8px 12px;font-size:12.5px;">⚠ Có bài chưa đồng bộ được điểm lên Firebase BXH — hãy bấm nút <strong>🔄 Đồng bộ lại BXH</strong> ở hàng tương ứng trước khi đóng bảng điểm!</div>` : ''}
       <div class="table-scroll-wrap">
         <table class="oj-table">
           <thead><tr><th class="tc" style="width:46px;">STT</th><th>Bài thi</th><th class="tc" style="width:140px;">Kết quả 20 tests</th><th class="tc" style="width:92px;">Điểm bài</th><th class="tc" style="width:118px;">Cộng BXH</th></tr></thead>
@@ -2429,9 +2582,15 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
         <div style="display:flex;justify-content:flex-end;gap:8px;flex-wrap:wrap;padding-top:4px;">
           <a href="#/standings" id="btnRealExamGoStandings" class="btn btn-soft">🏆 Xem Bảng Xếp Hạng</a>
           <button type="button" id="btnRealExamDoneClose" class="btn btn-primary">✅ Hoàn tất &amp; Đóng bảng điểm</button>
-        </div>` : `<div style="text-align:center;font-size:12.5px;color:var(--text-muted);">⏳ Hội đồng đang biên dịch &amp; chấm tuần tự từng bài trên 20 bộ test chuẩn. Vui lòng không đóng trình duyệt...</div>`}`;
+        </div>` : `<div style="text-align:center;font-size:12.5px;color:var(--text-muted);">⏳ Hội đồng đang biên dịch (${activeStdLbl}) &amp; chấm tuần tự từng bài trên 20 bộ test chuẩn. Vui lòng không đóng trình duyệt...</div>`}`;
 
     if (finished) {
+      bodyEl.querySelectorAll('[data-retry-sync-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const targetRow = gradeRows[Number(btn.dataset.retrySyncIdx)];
+          if (targetRow) retrySingleRowSync(targetRow);
+        });
+      });
       bodyEl.querySelector('#btnRealExamDoneClose')?.addEventListener('click', () => {
         modal.classList.remove('open');
         renderCurrentPage();
@@ -2444,7 +2603,10 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
 
   renderGradingModal(false);
 
-  let lastCloudSyncTs = 0;
+  let lastCloudSyncServerMs = Math.max(
+    Number(state.myPublicProfile?.lastSubAt || 0),
+    Number(state.myPublicProfile?.lastAcAt || 0)
+  );
   const finalExamScoresMap = {};
   const isCloudJudge = state.engineMode !== 'local';
 
@@ -2470,7 +2632,9 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
       }
       if (!fullProb) throw new Error(`Không tải được dữ liệu bài ${row.disp}`);
       const isRoadmap = !!fullProb.isRoadmap;
-      row.maxPoints = Number(fullProb.points || row.maxPoints || (isRoadmap ? 100 : 7));
+      row.maxPoints = isRoadmap
+        ? getRoadmapProblemMaxPoints(row.codeId)
+        : parsePtsNum(fullProb.points, row.maxPoints || 7);
 
       const aiAuditReport = isAdmin()
         ? createAdminExemptAiAudit(row.finalCode, '👑 Bài nộp của Quản trị viên / Giáo viên (Miễn kiểm AI · 0%)')
@@ -2484,9 +2648,10 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
         scoreMode,
         strictFileIO,
         studentName,
+        cppStd: activeCppStd,
         aiAuditReport,
         onProgress: (done, total) => {
-          row.statusText = `Chấm C++17: ${done}/${total} tests...`;
+          row.statusText = `Chấm ${activeStdLbl}: ${done}/${total} tests...`;
           renderGradingModal(false);
         },
       });
@@ -2511,7 +2676,7 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
       row.acTests = Number(record.acTests || 0);
       row.totalTests = Number(record.totalTests || 20);
       row.earnedPoints = Number(record.earnedPoints || 0);
-      row.maxPoints = Number(record.maxPoints || row.maxPoints);
+      row.maxPoints = parsePtsNum(record.maxPoints, row.maxPoints);
       finalExamScoresMap[row.codeId] = row.earnedPoints;
 
       const prevBest = isRoadmap
@@ -2519,11 +2684,11 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
         : Number(state.myPublicProfile?.examScores?.[row.codeId] || state.user?.bestScores?.[row.codeId] || 0);
 
       // Compute exact scoring strictly according to attempt tier:
-      // - first_x10: 1st Real Exam on unsolved problem -> base gain + 9x earned bonus (= x10 total!)
+      // - first_x10: 1st Real Exam on unsolved problem (>= 5s solve time) -> base gain + 9x earned bonus (= x10 total!)
       // - retry_x1: 2nd+ Real Exam on unsolved problem -> normal base gain (x1), 0 bonus!
       // - already_ac: Already AC'd before -> 0 base gain, 0 bonus, no cloud submission spam!
-      const effectiveMult = row.rule.tier === 'first_x10' ? 10 : 1;
-      const effectiveContestMode = row.rule.tier === 'first_x10' ? 'real' : (row.rule.tier === 'retry_x1' ? 'real_retry' : 'real_repeat_ac');
+      const effectiveMult = (row.rule.tier === 'first_x10' && totalElapsedSec >= 5) ? 10 : 1;
+      const effectiveContestMode = effectiveMult >= 10 ? 'real' : (row.rule.tier === 'retry_x1' || row.rule.tier === 'first_x10' ? 'real_retry' : 'real_repeat_ac');
       row.baseGain = row.rule.tier === 'already_ac'
         ? 0
         : Math.max(0, Number((row.earnedPoints - prevBest).toFixed(2)));
@@ -2535,13 +2700,13 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
         recordRoadmapLocalSubmission(fullProb, record);
       }
 
-      // Sync to Firebase RTDB + Firestore ONLY for first_x10 & retry_x1 (respecting RTDB 5s cooldown between consecutive problems!)
+      // Sync to Firebase RTDB + Firestore ONLY for first_x10 & retry_x1 (respecting RTDB 5s server-clock cooldown!)
       if (state.user && row.rule.tier !== 'already_ac') {
-        const sinceLast = Date.now() - lastCloudSyncTs;
-        if (lastCloudSyncTs > 0 && sinceLast < 5600) {
+        const waitCooldownMs = 5600 - (getServerNowMs() - lastCloudSyncServerMs);
+        if (lastCloudSyncServerMs > 0 && waitCooldownMs > 0) {
           row.statusText = '☁ Đang đồng bộ điểm lên BXH...';
           renderGradingModal(false);
-          await new Promise(resolve => setTimeout(resolve, 5600 - sinceLast));
+          await new Promise(resolve => setTimeout(resolve, Math.min(6500, waitCooldownMs)));
         }
         const packedScoreMode = encodeSubmissionScoreMode({
           baseMode: scoreMode,
@@ -2557,17 +2722,36 @@ async function executeBatchGradeRealExam({ reason = 'manual' } = {}) {
           contestId: examId,
           examId: isRoadmap ? (fullProb.chapterId || examForProb.id) : examForProb.id,
           judgeEngine: isCloudJudge ? 'cloud' : 'local',
+          cppStd: activeCppStd,
           aiAudit: aiAuditReport,
         };
-        try {
-          const syncRes = await recordCloudSubmission(state.user, payloadToSync);
-          lastCloudSyncTs = Date.now();
-          row.cloudSynced = true;
-          if (syncRes?.updatedProfile) state.user = syncRes.updatedProfile;
-          if (syncRes?.publicProfile) state.myPublicProfile = syncRes.publicProfile;
-          state.problemSubsCache.delete(row.codeId);
-        } catch (syncErr) {
-          row.errorMsg = `Đã chấm xong nhưng lỗi đồng bộ Firebase: ${syncErr.message}`;
+        row.payloadToSync = payloadToSync;
+        let syncedOk = false;
+        let lastSyncErr = null;
+        for (let attempt = 0; attempt < 2 && !syncedOk; attempt++) {
+          try {
+            const syncRes = await recordCloudSubmission(state.user, payloadToSync);
+            lastCloudSyncServerMs = getServerNowMs();
+            row.cloudSynced = true;
+            row.syncError = '';
+            syncedOk = true;
+            if (syncRes?.updatedProfile) state.user = syncRes.updatedProfile;
+            if (syncRes?.publicProfile) state.myPublicProfile = syncRes.publicProfile;
+            state.problemSubsCache.delete(row.codeId);
+          } catch (syncErr) {
+            lastSyncErr = syncErr;
+            const errStr = String(syncErr?.message || '');
+            if (attempt === 0 && /permission_denied|cooldown/i.test(errStr)) {
+              row.statusText = '☁ Chờ nhịp đồng bộ 5s và thử lại...';
+              renderGradingModal(false);
+              await new Promise(resolve => setTimeout(resolve, 5800));
+            } else {
+              break;
+            }
+          }
+        }
+        if (!syncedOk && lastSyncErr) {
+          row.syncError = `Đã chấm xong nhưng lỗi đồng bộ Firebase: ${lastSyncErr.message}`;
         }
       }
 
@@ -2885,9 +3069,12 @@ function renderCurrentPage() {
   // Enforce strict route confinement during Real Exam Mode!
   if (state.realExam.active) {
     const allowed = state.realExam.allowedProbs;
-    if (page !== 'problem' || !allowed.includes(param)) {
+    const resolvedParam = resolveProbRouteCode(param);
+    if (page !== 'problem' || !allowed.includes(resolvedParam)) {
       const target = allowed[0] || 'CHIA3';
-      recordRealExamViolation('route_escape', `Cố rời khỏi phạm vi đề thi sang #/${page}${param ? '/' + param : ''}`, { showOverlay: false });
+      if (!state.realExam.starting) {
+        recordRealExamViolation('route_escape', `Cố rời khỏi phạm vi đề thi sang #/${page}${param ? '/' + param : ''}`, { showOverlay: false });
+      }
       location.hash = `#/problem/${target}`;
       return;
     }
@@ -3092,7 +3279,8 @@ function renderHomePage() {
   const top5 = [...state.leaderboard]
     .map(u => {
       const b = getUserContestBonusInfo(u.uid);
-      return { ...u, _effPts: Number((Number(u.totalPoints || 0) + Number(b.contestBonusPoints || 0)).toFixed(2)), _bonus: Number(b.contestBonusPoints || 0) };
+      const eff = computeEffectiveUserPoints(u, b);
+      return { ...u, _effPts: eff.totalPts, _bonus: eff.bonusPts };
     })
     .sort((a, b) => b._effPts - a._effPts)
     .slice(0, 5);
@@ -5347,7 +5535,9 @@ async function renderProblemDetailPage(probCodeRaw) {
           <div id="ideEditorCard" class="ide-card ide-editor-card ide-env-${state.ideEnv}">
             <div class="ide-toolbar ide-toolbar-clean ide-toolbar-sleek">
               <div class="ide-tb-group ide-tb-left">
-                <span class="ide-lang-pill mono" title="Trình biên dịch GCC C++17 (-O2)">C++17</span>
+                <select id="cppStdSel" class="ide-lang-select mono" title="Chọn chuẩn trình biên dịch C++ (C++17 hoặc C++98 chuẩn thi HSG)">
+                  ${Object.values(CPP_STANDARDS).map(s => `<option value="${s.id}" ${state.cppStd === s.id ? 'selected' : ''}>${s.label}</option>`).join('')}
+                </select>
                 <div class="ide-env-switcher" role="group" aria-label="Chọn giao diện trình soạn thảo">
                   ${Object.values(IDE_ENVIRONMENTS).map(env => `
                     <button type="button" class="ide-env-btn ${state.ideEnv === env.id ? 'active' : ''}" data-ide-env="${env.id}" title="${escapeHtml(env.desc)}">
@@ -5512,7 +5702,15 @@ async function renderProblemDetailPage(probCodeRaw) {
     initialCode = state.realExam.sessionCodes[prob.code];
   } else {
     const savedCode = localStorage.getItem(STORAGE_CODE_PREFIX + prob.code);
-    initialCode = savedCode !== null ? savedCode : starterTemplate(prob);
+    const freshTpl = starterTemplate(prob);
+    const oldFactoryNullptr = getSystemDefaultTemplate(dispCode).replace('cin.tie(NULL);', 'cin.tie(nullptr);');
+    const oldCustomNullptr = freshTpl.replace(/\bcin\.tie\s*\(\s*NULL\s*\)/g, 'cin.tie(nullptr)');
+    if (savedCode !== null && (savedCode.trim() === oldFactoryNullptr.trim() || savedCode.trim() === oldCustomNullptr.trim())) {
+      initialCode = freshTpl;
+      try { localStorage.setItem(STORAGE_CODE_PREFIX + prob.code, initialCode); } catch (_) {}
+    } else {
+      initialCode = savedCode !== null ? savedCode : freshTpl;
+    }
   }
   state.behaviorTracker = createEditorBehaviorTracker(prob.code, initialCode);
   const isDark = document.body.classList.contains('dark-theme');
@@ -5590,7 +5788,7 @@ async function renderProblemDetailPage(probCodeRaw) {
   const refreshIdeStatus = () => {
     const sb = $('ideStatusBar');
     if (!sb || !state.cmEditor) return;
-    updateIdeStatusBar(state.cmEditor, state.ideEnv, sb, buildScannerBadgeHtml());
+    updateIdeStatusBar(state.cmEditor, state.ideEnv, sb, buildScannerBadgeHtml(), state.cppStd);
     sb.querySelector('#btnStaticScanPill')?.addEventListener('click', (e) => {
       e.stopPropagation();
       const pop = $('staticScannerPopover');
@@ -5606,7 +5804,7 @@ async function renderProblemDetailPage(probCodeRaw) {
     clearTimeout(state.staticScanTimer);
     const run = () => {
       if (!state.cmEditor) return;
-      state.staticFindings = scanCppStaticPitfalls(state.cmEditor.getValue(), { ...prob, displayCode: dispCode });
+      state.staticFindings = scanCppStaticPitfalls(state.cmEditor.getValue(), { ...prob, displayCode: dispCode }, { cppStd: state.cppStd });
       refreshIdeStatus();
       const pop = $('staticScannerPopover');
       if (pop && pop.style.display !== 'none') renderStaticScannerPopover();
@@ -5626,6 +5824,7 @@ async function renderProblemDetailPage(probCodeRaw) {
       statusBarEl: $('ideStatusBar'),
       tabBarEl: $('ideChromeTabBar'),
       probCode: dispCode,
+      cppStd: state.cppStd,
     });
     refreshIdeStatus();
     state.cmAutocomplete?.hide();
@@ -5646,6 +5845,13 @@ async function renderProblemDetailPage(probCodeRaw) {
 
   root.querySelectorAll('[data-ide-env]').forEach(btn => {
     btn.addEventListener('click', () => applySelectedIdeEnv(btn.dataset.ideEnv, true));
+  });
+  $('cppStdSel')?.addEventListener('change', (e) => {
+    state.cppStd = saveCppStd(e.target.value);
+    const meta = getCppStdMeta(state.cppStd);
+    applySelectedIdeEnv(state.ideEnv, false);
+    scheduleStaticScan(true);
+    showToast(`⚙ Đã chọn bộ biên dịch ${meta.label} (${meta.flag})`, 'ok', 2000);
   });
 
   state.cmEditor.on('cursorActivity', () => refreshIdeStatus());
@@ -5965,8 +6171,8 @@ async function renderProblemDetailPage(probCodeRaw) {
     }
   });
 
-  $('btnSample0').addEventListener('click', () => { $('customInTa').value = prob.samples[0].inp; });
-  if ($('btnSample1')) $('btnSample1').addEventListener('click', () => { $('customInTa').value = prob.samples[1].inp; });
+  $('btnSample0')?.addEventListener('click', () => { if (prob.samples?.[0]) $('customInTa').value = prob.samples[0].inp; });
+  if ($('btnSample1')) $('btnSample1').addEventListener('click', () => { if (prob.samples?.[1]) $('customInTa').value = prob.samples[1].inp; });
 
   // Mount Random Test Generator & Local Saved Custom Test Cases
   const customTestTools = mountCustomTestTools({
@@ -6098,7 +6304,7 @@ async function renderProblemDetailPage(probCodeRaw) {
 
   if (!inRealExam && state.activeProblemTab === 'editorial') renderEditorialTab(prob);
   if (!inRealExam && state.activeProblemTab === 'mysubs') renderProblemSubsTab(prob);
-  if (state.lastVerdict && state.lastVerdict.probCode === prob.code) renderVerdictUI(state.lastVerdict);
+  if (!inRealExam && state.lastVerdict && state.lastVerdict.probCode === prob.code) renderVerdictUI(state.lastVerdict);
   if (state.ideFullscreen) setIdeFullscreen(true);
 }
 
@@ -6601,7 +6807,8 @@ function formatCompileLogHtml(raw, probCode = 'main') {
   }).join('\n');
 }
 
-async function runGodboltCpp17(code, stdinText, probCode = 'main') {
+async function runGodboltCpp17(code, stdinText, probCode = 'main', cppStd = null) {
+  const stdMeta = getCppStdMeta(cppStd || state.cppStd);
   const t0 = safePerfNow();
   const res = await safeFetch('https://godbolt.org/api/compiler/g142/compile', {
     method: 'POST',
@@ -6609,7 +6816,7 @@ async function runGodboltCpp17(code, stdinText, probCode = 'main') {
     body: JSON.stringify({
       source: stripFreopen(code),
       options: {
-        userArguments: '-std=c++17 -O2 -fdiagnostics-color=never',
+        userArguments: `${stdMeta.flag} -O2 -fdiagnostics-color=never`,
         compilerOptions: { executorRequest: true },
         filters: { execute: true },
         executeParameters: { args: '', stdin: stdinText || '' },
@@ -6651,17 +6858,18 @@ function compareTokens(expected, actual) {
   return { ok: true, detail: 'Chính xác' };
 }
 
-async function runSingleCppExec(code, customInput, probCode = 'main') {
+async function runSingleCppExec(code, customInput, probCode = 'main', cppStd = null) {
   const fileCode = getProbDisplayCode(probCode) || probCode;
+  const activeStd = getCppStdMeta(cppStd || state.cppStd).id;
   if (state.engineMode === 'local') {
     const res = await fetch(`${state.apiBase}/api/run`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ probCode, fileCode, code, customInput }),
+      body: JSON.stringify({ probCode, fileCode, code, customInput, cppStd: activeStd }),
     });
     return await res.json();
   }
-  return await runGodboltCpp17(code, customInput, fileCode);
+  return await runGodboltCpp17(code, customInput, fileCode, activeStd);
 }
 
 async function handleRunSample(prob) {
@@ -6675,9 +6883,10 @@ async function handleRunSample(prob) {
   if (state.consoleCollapsed) setConsoleCollapsed(false);
   if (window.innerWidth <= 960 && !state.ideFullscreen) switchMobilePane('console');
   switchConsoleTab('custom');
+  const stdLbl = getCppStdMeta(state.cppStd).label;
   $('btnRunCode').disabled = true;
-  $('runTimeBadge').textContent = 'Đang chạy...';
-  $('customOutPre').textContent = 'Đang biên dịch & thực thi C++17...';
+  $('runTimeBadge').textContent = `Đang chạy (${stdLbl})...`;
+  $('customOutPre').textContent = `Đang biên dịch & thực thi ${stdLbl}...`;
   if ($('sampleDiffHost')) $('sampleDiffHost').innerHTML = '';
 
   try {
@@ -6795,18 +7004,19 @@ async function handleRunAllSamples(prob) {
   } catch (err) {
     if (diffHost) diffHost.innerHTML = `<div class="err-text">Lỗi chạy ví dụ: ${escapeHtml(err.message)}</div>`;
   } finally {
-    if (btn) { btn.disabled = false; btn.textContent = '⚡ All VD'; }
+    if (btn) { btn.disabled = false; btn.textContent = '⚡ VD'; }
   }
 }
 
-async function runJudge20TestsCore(exam, prob, code, { scoreMode = 'test', strictFileIO = false, studentName = 'student', aiAuditReport = null, onProgress = null } = {}) {
+async function runJudge20TestsCore(exam, prob, code, { scoreMode = 'test', strictFileIO = false, studentName = 'student', cppStd = null, aiAuditReport = null, onProgress = null } = {}) {
   const isRoadmap = !!prob.isRoadmap;
+  const activeStd = getCppStdMeta(cppStd || state.cppStd).id;
   if (state.engineMode === 'local') {
     const endpoint = isRoadmap ? `${state.apiBase}/api/submit-suite` : `${state.apiBase}/api/submit`;
     const res = await safeFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ examId: exam.id, probCode: prob.code, fileCode: getProbDisplayCode(prob), studentName, code, scoreMode, strictFileIO, aiAudit: aiAuditReport }),
+      body: JSON.stringify({ examId: exam.id, probCode: prob.code, fileCode: getProbDisplayCode(prob), studentName, code, scoreMode, strictFileIO, cppStd: activeStd, aiAudit: aiAuditReport }),
     });
     const record = await readVerifiedJson(res);
     if (!res.ok) throw new Error(record.error || 'Lỗi chấm bài Local');
@@ -6825,7 +7035,7 @@ async function runJudge20TestsCore(exam, prob, code, { scoreMode = 'test', stric
   let done = 0;
   let ceLog = '';
 
-  const firstRun = await runGodboltCpp17(code, suite.tests[0].inp, prob.code);
+  const firstRun = await runGodboltCpp17(code, suite.tests[0].inp, prob.code, activeStd);
   if (firstRun.status === 'CE') {
     ceLog = firstRun.compileLog;
   } else {
@@ -6848,7 +7058,7 @@ async function runJudge20TestsCore(exam, prob, code, { scoreMode = 'test', stric
       while (nextIdx < suite.tests.length) {
         const idx = nextIdx++;
         const t = suite.tests[idx];
-        const r = await runGodboltCpp17(code, t.inp, prob.code);
+        const r = await runGodboltCpp17(code, t.inp, prob.code, activeStd);
         results[idx] = evalOne(t, r);
         done++;
         if (typeof onProgress === 'function') onProgress(done, suite.tests.length);
@@ -6985,10 +7195,11 @@ async function handleSubmit20Tests(exam, prob) {
   btn.disabled = true;
   btn.innerHTML = `<span class="spinner"></span> Đang chấm...`;
   syncCurrentUserPresence({ state: 'submitting', probCode: prob.code, probName: prob.name || '', activity: `Đang nộp ${prob.code}...` });
+  const stdLbl = getCppStdMeta(state.cppStd).label;
   $('ctab-verdict').innerHTML = `
     <div style="text-align:center;padding:20px;">
       <div style="font-weight:700;color:var(--primary);margin-bottom:8px;" id="judgeProgressText">
-        Đang biên dịch C++17 và chấm ${testCount} bộ test (${scoreMode === 'test' ? 'Tỷ lệ từng test' : 'Subtask OI'}) cho bài ${prob.code}...
+        Đang biên dịch ${stdLbl} và chấm ${testCount} bộ test (${scoreMode === 'test' ? 'Tỷ lệ từng test' : 'Subtask OI'}) cho bài ${prob.code}...
       </div>
       <div class="progress-bar" style="max-width:360px;margin:0 auto;height:8px;">
         <div id="judgeProgressFill" class="progress-fill" style="width:12%;background:var(--primary);"></div>
@@ -7042,9 +7253,10 @@ async function handleSubmit20Tests(exam, prob) {
       scoreMode,
       strictFileIO,
       studentName,
+      cppStd: state.cppStd,
       aiAuditReport,
       onProgress: (done, total) => {
-        if ($('judgeProgressText')) $('judgeProgressText').textContent = `Đang chấm Cloud C++17: ${done} / ${total} tests...`;
+        if ($('judgeProgressText')) $('judgeProgressText').textContent = `Đang chấm Cloud ${stdLbl}: ${done} / ${total} tests...`;
         if ($('judgeProgressFill')) $('judgeProgressFill').style.width = `${Math.round((done / total) * 100)}%`;
       },
     });
@@ -7813,20 +8025,22 @@ function renderStandingsPage(animateEntrance = true, playCurtain = false) {
   const onlineMap = getOnlineByUidMap();
 
   const enriched = state.leaderboard.map(u => {
-    const scores = u.scores || {};
-    let examPts = typeof u.examPoints === 'number' ? u.examPoints : 0;
-    if (typeof u.examPoints !== 'number') {
-      examPts = Object.values(scores).reduce((s, v) => s + (Number(v) || 0), 0);
-    }
-    const rmPts = Number(u.roadmapPoints || 0);
     const bonusInfo = getUserContestBonusInfo(u.uid);
-    const contestBonusPts = Number(bonusInfo.contestBonusPoints || 0);
-    const baseTotalPts = Number(u.totalPoints ?? (examPts + rmPts));
-    const totalPts = Number((baseTotalPts + contestBonusPts).toFixed(2));
-    const examAc = Number(u.examSolved ?? (rmPts > 0 ? 0 : (u.solvedCount || 0)));
+    const eff = computeEffectiveUserPoints(u, bonusInfo);
+    const examAc = Number(u.examSolved ?? (eff.rmPts > 0 ? 0 : (u.solvedCount || 0)));
     const rmAc = Number(u.roadmapSolved || 0);
     const totalAc = Number(u.solvedCount ?? (examAc + rmAc));
-    return { ...u, _examPts: examPts, _rmPts: rmPts, _bonusPts: contestBonusPts, _realAc: bonusInfo.realExamAcCount || 0, _totalPts: totalPts, _examAc: examAc, _rmAc: rmAc, _totalAc: totalAc };
+    return {
+      ...u,
+      _examPts: eff.examPts,
+      _rmPts: eff.rmPts,
+      _bonusPts: eff.bonusPts,
+      _realAc: eff.realExamAcCount,
+      _totalPts: eff.totalPts,
+      _examAc: examAc,
+      _rmAc: rmAc,
+      _totalAc: totalAc,
+    };
   });
 
   // Sort according to active mode
@@ -8517,15 +8731,27 @@ async function renderProfilePage(usernameParam = '') {
 
   if (state.route.page !== 'profile') return;
 
-  const profBonus = getUserContestBonusInfo(prof.uid);
-  const profEffectiveTotal = Number((Number(prof.totalPoints || 0) + Number(profBonus.contestBonusPoints || 0)).toFixed(2));
+  if (!state.communityStats) {
+    await ensureCommunityStatsLoaded(false).catch(() => {});
+    if (state.route.page !== 'profile') return;
+  }
+
+  const profBonusInfo = getUserContestBonusInfo(prof.uid);
+  const profEff = computeEffectiveUserPoints(prof, profBonusInfo);
+  const profBonus = { ...profBonusInfo, contestBonusPoints: profEff.bonusPts, realExamAcCount: profEff.realExamAcCount };
+  const profEffectiveTotal = profEff.totalPts;
   const rt = getCompetitiveTier(profEffectiveTotal, prof.solvedCount);
   const profBanner = resolveUserBanner(prof, rt, { isAdmin: isViewingSelf && isAdmin() });
   const avMeta = parseAvatarColorMeta(prof.avatarColor, prof.username);
   const avBg = avMeta.color;
   const liveProf = prof.uid ? getOnlineByUidMap().get(prof.uid) : null;
   const acRate = prof.totalSubs > 0 ? Math.round((prof.acSubs / prof.totalSubs) * 100) : 0;
-  const lbRankIdx = state.leaderboard.findIndex(x => x.username === prof.username);
+  const sortedLb = [...state.leaderboard].sort((a, b) => {
+    const ea = computeEffectiveUserPoints(a, getUserContestBonusInfo(a.uid)).totalPts;
+    const eb = computeEffectiveUserPoints(b, getUserContestBonusInfo(b.uid)).totalPts;
+    return eb - ea || String(a.username || '').localeCompare(String(b.username || ''));
+  });
+  const lbRankIdx = sortedLb.findIndex(x => x.username === prof.username);
   const rankDisplay = lbRankIdx >= 0 ? `#${lbRankIdx + 1}` : '—';
 
   const hm = buildActivityDotHeatmapHtml(prof.activity);
@@ -8869,7 +9095,7 @@ async function renderAdminPage(routeParam = '') {
   try {
     if (!adminModulePromise) {
       root.innerHTML = `<div class="container-wide"><div class="card" style="text-align:center;padding:34px;color:var(--text-muted);">⏳ Đang nạp mô-đun Trung tâm Quản trị...</div></div>`;
-      adminModulePromise = import('./admin.js?v=20270101h');
+      adminModulePromise = import('./admin.js?v=20270102a');
     }
     const { renderAdminDashboard } = await adminModulePromise;
     if (state.route.page !== 'admin') return;
@@ -9101,13 +9327,16 @@ function updateProctorDashboardInPlace() {
   if (emptyEl) emptyEl.style.display = 'none';
   if (activeEl) activeEl.style.display = 'block';
 
-  const ex = state.exams.find(x => x.id === activeSession.examId);
+  const ex = findContestById(activeSession.examId);
   const examProbs = ex ? ex.problems.map(p => p.code) : [activeSession.activeProb];
   if (!state.proctorViewingProb || !examProbs.includes(state.proctorViewingProb)) {
     state.proctorViewingProb = activeSession.activeProb || examProbs[0];
   }
 
   const totalExamPts = examProbs.reduce((sum, code) => sum + Number((activeSession.scores || {})[code] || 0), 0);
+  const totalExamMax = ex
+    ? ex.problems.reduce((s, p) => s + (p.isRoadmap ? getRoadmapProblemMaxPoints(p.code) : (parseFloat(String(p.points || '7').replace(',', '.')) || 7)), 0)
+    : 20;
   $('proctorHeaderMeta').innerHTML = `
     <div>
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
@@ -9117,9 +9346,9 @@ function updateProctorDashboardInPlace() {
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;">
         <span class="tag-chip mono">${escapeHtml(activeSession.examId)}</span>
-        <span class="tag-chip mono">Đang mở: ${escapeHtml(activeSession.activeProb)}</span>
+        <span class="tag-chip mono">Đang mở: ${escapeHtml(getProbDisplayCode(activeSession.activeProb))}</span>
         <span class="tag-chip mono">Còn lại: ${formatSecHms(activeSession.timeLeftSec)}</span>
-        <span class="tag-chip mono">Điểm đề: ${totalExamPts.toFixed(2)}/20</span>
+        <span class="tag-chip mono">Điểm đề: ${totalExamPts.toFixed(2)}/${totalExamMax}</span>
         <span class="tag-chip mono">FullScreen: ${activeSession.fullscreen ? '✔ Bật' : '✖ Tắt'}</span>
         <span class="tag-chip mono">Tab Focus: ${activeSession.tabVisible ? '✔ Đang ở phòng thi' : '✖ Rời tab'}</span>
       </div>
@@ -9231,8 +9460,8 @@ async function init() {
       return;
     }
 
-    // 2. Real Exam Anti-Cheat Shortcut Interception (F12, DevTools, View Source, Print)
-    if (state.realExam.active) {
+    // 2. Real Exam Anti-Cheat Shortcut Interception (F12, DevTools, View Source, Print — Admin exempt for debugging)
+    if (state.realExam.active && !isAdmin()) {
       const isF12 = e.key === 'F12' || e.keyCode === 123;
       const isDevToolsCombo = (e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c', 'k'].includes(keyLower);
       const isAltDevTools = e.metaKey && e.altKey && ['i', 'j', 'c'].includes(keyLower);
@@ -9315,20 +9544,23 @@ async function init() {
     recordRealExamViolation('external_drop', 'Cố kéo thả tệp/văn bản từ bên ngoài vào phòng thi', { showOverlay: false });
   }, true);
 
-  // Real Exam Anti-Cheat: Fullscreen exit detection
+  // Real Exam Anti-Cheat: Fullscreen exit detection (only penalizes if fullscreen was actually entered!)
   document.addEventListener('fullscreenchange', () => {
     if (!state.realExam.active) return;
     updateRealExamBannerUI();
-    if (!document.fullscreenElement) {
+    if (document.fullscreenElement) {
+      state.realExam.enteredFullscreen = true;
+      if (!state.realExam.lockedByViolation) {
+        hideExamLockOverlay();
+        if (state.user) {
+          syncLiveExamState(state.user.uid, { fullscreen: true, tabVisible: !document.hidden }).catch(() => {});
+        }
+      }
+    } else if (state.realExam.enteredFullscreen && Date.now() >= (state.realExam.graceUntil || 0)) {
       recordRealExamViolation('exit_fullscreen', 'Đã thoát khỏi chế độ Toàn màn hình trong khi đang thi!', {
         showOverlay: true,
         cooldownMs: 0,
       });
-    } else if (!state.realExam.lockedByViolation) {
-      hideExamLockOverlay();
-      if (state.user) {
-        syncLiveExamState(state.user.uid, { fullscreen: true, tabVisible: !document.hidden }).catch(() => {});
-      }
     }
   });
 
@@ -9338,7 +9570,9 @@ async function init() {
     else state.behaviorTracker?.markFocus();
     if (!state.realExam.active) return;
     if (document.hidden) {
-      recordRealExamViolation('tab_switch', 'Chuyển sang tab hoặc ứng dụng khác trong lúc thi', { showOverlay: true });
+      if (Date.now() >= (state.realExam.graceUntil || 0)) {
+        recordRealExamViolation('tab_switch', 'Chuyển sang tab hoặc ứng dụng khác trong lúc thi', { showOverlay: true });
+      }
     } else if (state.user) {
       syncLiveExamState(state.user.uid, { tabVisible: true }).catch(() => {});
     }
@@ -9347,12 +9581,13 @@ async function init() {
   window.addEventListener('blur', () => {
     state.behaviorTracker?.markBlur();
     if (!state.realExam.active) return;
+    if (Date.now() < (state.realExam.graceUntil || 0)) return;
     // Slight delay so legitimate fullscreen prompt transitions aren't false-flagged
     setTimeout(() => {
-      if (state.realExam.active && !document.hasFocus()) {
+      if (state.realExam.active && !document.hasFocus() && Date.now() >= (state.realExam.graceUntil || 0)) {
         recordRealExamViolation('window_blur', 'Cửa sổ phòng thi bị mất tiêu điểm (chuyển sang cửa sổ khác)', { showOverlay: true });
       }
-    }, 250);
+    }, 350);
   });
   window.addEventListener('focus', () => {
     state.behaviorTracker?.markFocus();
@@ -9405,7 +9640,8 @@ async function init() {
   $('btnConfirmStartRealExam').addEventListener('click', () => {
     const dur = Number($('realExamDurationSel').value) || 180;
     const maxV = Number($('realExamMaxViolSel').value) || 5;
-    if (state.pendingRealExamId) startRealExam(state.pendingRealExamId, dur, maxV);
+    const stdVal = $('realExamCppStdSel')?.value || state.cppStd || 'c++17';
+    if (state.pendingRealExamId) startRealExam(state.pendingRealExamId, dur, maxV, stdVal);
   });
   $('btnFinishRealExam').addEventListener('click', () => promptFinishAndGradeRealExam());
   $('btnOverlayFinishExam').addEventListener('click', () => {
